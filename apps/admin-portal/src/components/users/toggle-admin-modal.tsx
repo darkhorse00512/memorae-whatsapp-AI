@@ -91,17 +91,17 @@ export function ToggleAdminModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           {isCurrentlyAdmin ? (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
-                <div className="space-y-1">
-                  <h4 className="font-medium text-destructive">Warning</h4>
+            <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-5">
+              <div className="flex items-start gap-4">
+                <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <h4 className="font-semibold text-destructive">Warning</h4>
                   <p className="text-sm text-muted-foreground">
                     Removing admin access will:
                   </p>
-                  <ul className="text-sm text-muted-foreground list-disc list-inside ml-4 space-y-1">
+                  <ul className="text-sm text-muted-foreground list-disc list-inside ml-2 space-y-1.5">
                     <li>Revoke access to the admin portal</li>
                     <li>Remove ability to manage users</li>
                     <li>Remove access to dashboard metrics</li>
@@ -111,15 +111,15 @@ export function ToggleAdminModal({
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-              <div className="flex items-start gap-3">
-                <Shield className="h-5 w-5 text-green-600 mt-0.5" />
-                <div className="space-y-1">
-                  <h4 className="font-medium text-green-800">Admin Access</h4>
+            <div className="rounded-lg border border-green-200 bg-green-50 p-5">
+              <div className="flex items-start gap-4">
+                <Shield className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <h4 className="font-semibold text-green-800">Admin Access</h4>
                   <p className="text-sm text-green-700">
                     Granting admin access will:
                   </p>
-                  <ul className="text-sm text-green-700 list-disc list-inside ml-4 space-y-1">
+                  <ul className="text-sm text-green-700 list-disc list-inside ml-2 space-y-1.5">
                     <li>Provide access to the admin portal</li>
                     <li>Allow user management</li>
                     <li>Grant access to dashboard metrics</li>
@@ -130,17 +130,26 @@ export function ToggleAdminModal({
             </div>
           )}
 
-          <div className="space-y-2">
-            <h4 className="font-medium">User Details</h4>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p><strong>Name:</strong> {user.name || "Not provided"}</p>
-              <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>Current Status:</strong> {isCurrentlyAdmin ? "Admin" : "Regular User"}</p>
+          <div className="space-y-3">
+            <h4 className="font-semibold text-sm">User Details</h4>
+            <div className="rounded-md bg-muted/30 p-4 space-y-2.5">
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Name:</span>
+                <span className="ml-2 text-foreground">{user.name || "Not provided"}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Email:</span>
+                <span className="ml-2 text-foreground">{user.email}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Current Status:</span>
+                <span className="ml-2 text-foreground">{isCurrentlyAdmin ? "Admin" : "Regular User"}</span>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reason">Reason for change (optional)</Label>
+          <div className="space-y-3">
+            <Label htmlFor="reason" className="text-sm font-semibold">Reason for change (optional)</Label>
             <Textarea
               id="reason"
               placeholder={
@@ -150,7 +159,7 @@ export function ToggleAdminModal({
               }
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="min-h-[80px]"
+              className="min-h-[100px] resize-none"
             />
           </div>
         </div>

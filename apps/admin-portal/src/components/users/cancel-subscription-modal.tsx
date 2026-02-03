@@ -88,13 +88,19 @@ export function CancelSubscriptionModal({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="rounded-lg border bg-muted/50 p-4">
-              <div className="space-y-2">
-                <h4 className="font-medium">Current Status</h4>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p><strong>Plan:</strong> {user.plan || "trial"}</p>
-                  <p><strong>Status:</strong> {user.subscriptionStatus || "active"}</p>
+          <div className="space-y-6">
+            <div className="rounded-lg border bg-muted/50 p-5">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-sm">Current Status</h4>
+                <div className="rounded-md bg-background/50 p-4 space-y-2.5">
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Plan:</span>
+                    <span className="ml-2 text-foreground">{user.plan || "trial"}</span>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Status:</span>
+                    <span className="ml-2 text-foreground">{user.subscriptionStatus || "active"}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -127,58 +133,75 @@ export function CancelSubscriptionModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
-              <div className="space-y-2">
-                <h4 className="font-medium text-destructive">Cancellation Impact</h4>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p><strong>Immediate cancellation:</strong></p>
-                  <ul className="list-disc list-inside ml-4 space-y-1">
-                    <li>User loses access immediately</li>
-                    <li>WhatsApp integration stops working</li>
-                    <li>No refund for remaining period</li>
-                  </ul>
-                  <p className="mt-2"><strong>Cancel at period end:</strong></p>
-                  <ul className="list-disc list-inside ml-4 space-y-1">
-                    <li>User keeps access until current period ends</li>
-                    <li>No charges for next billing cycle</li>
-                    <li>Graceful transition period</li>
-                  </ul>
+        <div className="space-y-6">
+          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-5">
+            <div className="flex items-start gap-4">
+              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="space-y-3 flex-1">
+                <h4 className="font-semibold text-destructive">Cancellation Impact</h4>
+                <div className="text-sm text-muted-foreground space-y-3">
+                  <div>
+                    <p className="font-medium mb-1.5"><strong>Immediate cancellation:</strong></p>
+                    <ul className="list-disc list-inside ml-2 space-y-1">
+                      <li>User loses access immediately</li>
+                      <li>WhatsApp integration stops working</li>
+                      <li>No refund for remaining period</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium mb-1.5"><strong>Cancel at period end:</strong></p>
+                    <ul className="list-disc list-inside ml-2 space-y-1">
+                      <li>User keeps access until current period ends</li>
+                      <li>No charges for next billing cycle</li>
+                      <li>Graceful transition period</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">User Details</h4>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p><strong>Name:</strong> {user.name || "Not provided"}</p>
-              <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>Plan:</strong> {user.plan}</p>
-              <p><strong>Status:</strong> {user.subscriptionStatus}</p>
+          <div className="space-y-3">
+            <h4 className="font-semibold text-sm">User Details</h4>
+            <div className="rounded-md bg-muted/30 p-4 space-y-2.5">
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Name:</span>
+                <span className="ml-2 text-foreground">{user.name || "Not provided"}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Email:</span>
+                <span className="ml-2 text-foreground">{user.email}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Plan:</span>
+                <span className="ml-2 text-foreground">{user.plan}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Status:</span>
+                <span className="ml-2 text-foreground">{user.subscriptionStatus}</span>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reason">Reason for cancellation (optional)</Label>
+          <div className="space-y-3">
+            <Label htmlFor="reason" className="text-sm font-semibold">Reason for cancellation (optional)</Label>
             <Textarea
               id="reason"
               placeholder="e.g., Policy violation, user request, payment issues..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="min-h-[80px]"
+              className="min-h-[100px] resize-none"
             />
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-start space-x-3 pt-2">
             <Checkbox
               id="immediate"
               checked={immediate}
               onCheckedChange={(checked) => setImmediate(checked as boolean)}
+              className="mt-1"
             />
-            <Label htmlFor="immediate" className="text-sm font-medium">
+            <Label htmlFor="immediate" className="text-sm font-medium cursor-pointer leading-relaxed">
               Cancel immediately (user loses access right away)
             </Label>
           </div>

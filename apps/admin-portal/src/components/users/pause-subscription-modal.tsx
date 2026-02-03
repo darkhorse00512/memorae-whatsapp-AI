@@ -84,23 +84,31 @@ export function PauseSubscriptionModal({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="rounded-lg border bg-muted/50 p-4">
-              <div className="space-y-2">
-                <h4 className="font-medium">Current Status</h4>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p><strong>Plan:</strong> {user.plan || "trial"}</p>
-                  <p><strong>Status:</strong> {user.subscriptionStatus || "active"}</p>
+          <div className="space-y-6">
+            <div className="rounded-lg border bg-muted/50 p-5">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-sm">Current Status</h4>
+                <div className="rounded-md bg-background/50 p-4 space-y-2.5">
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Plan:</span>
+                    <span className="ml-2 text-foreground">{user.plan || "trial"}</span>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Status:</span>
+                    <span className="ml-2 text-foreground">{user.subscriptionStatus || "active"}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="text-sm text-muted-foreground">
-              <p><strong>Reasons subscription cannot be paused:</strong></p>
-              <ul className="list-disc list-inside ml-4 space-y-1 mt-2">
-                {user.plan === "trial" && <li>Trial subscriptions cannot be paused</li>}
-                {user.subscriptionStatus !== "active" && <li>Only active subscriptions can be paused</li>}
-              </ul>
+            <div className="rounded-lg border border-orange-200 bg-orange-50 p-5">
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-orange-800">Reasons subscription cannot be paused:</p>
+                <ul className="text-sm text-orange-700 list-disc list-inside ml-2 space-y-1.5">
+                  {user.plan === "trial" && <li>Trial subscriptions cannot be paused</li>}
+                  {user.subscriptionStatus !== "active" && <li>Only active subscriptions can be paused</li>}
+                </ul>
+              </div>
             </div>
           </div>
 
@@ -131,11 +139,11 @@ export function PauseSubscriptionModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded-lg border border-orange-200 bg-orange-50 p-4">
-            <div className="space-y-2">
-              <h4 className="font-medium text-orange-800">What happens when you pause?</h4>
-              <ul className="text-sm text-orange-700 list-disc list-inside space-y-1">
+        <div className="space-y-6">
+          <div className="rounded-lg border border-orange-200 bg-orange-50 p-5">
+            <div className="space-y-3">
+              <h4 className="font-semibold text-orange-800">What happens when you pause?</h4>
+              <ul className="text-sm text-orange-700 list-disc list-inside ml-2 space-y-1.5">
                 <li>User will retain access for their current billing period</li>
                 <li>Automatic billing will stop after current period ends</li>
                 <li>User can manually reactivate their subscription</li>
@@ -144,24 +152,36 @@ export function PauseSubscriptionModal({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">User Details</h4>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p><strong>Name:</strong> {user.name || "Not provided"}</p>
-              <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>Plan:</strong> {user.plan}</p>
-              <p><strong>Status:</strong> {user.subscriptionStatus}</p>
+          <div className="space-y-3">
+            <h4 className="font-semibold text-sm">User Details</h4>
+            <div className="rounded-md bg-muted/30 p-4 space-y-2.5">
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Name:</span>
+                <span className="ml-2 text-foreground">{user.name || "Not provided"}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Email:</span>
+                <span className="ml-2 text-foreground">{user.email}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Plan:</span>
+                <span className="ml-2 text-foreground">{user.plan}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Status:</span>
+                <span className="ml-2 text-foreground">{user.subscriptionStatus}</span>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reason">Reason for pausing (optional)</Label>
+          <div className="space-y-3">
+            <Label htmlFor="reason" className="text-sm font-semibold">Reason for pausing (optional)</Label>
             <Textarea
               id="reason"
               placeholder="e.g., Payment issues, user request, temporary suspension..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="min-h-[80px]"
+              className="min-h-[100px] resize-none"
             />
           </div>
         </div>
