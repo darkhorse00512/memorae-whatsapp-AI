@@ -508,10 +508,11 @@ export class ActionExecutor {
       action = 'complete';
       resourceType = 'shopping';
       completeAllItems = true;
-    } else if (trimmed.startsWith('Complete a shopping item:')) {
+    } else if (trimmed.startsWith('Complete an item:') || trimmed.startsWith('Complete a shopping item:')) {
       action = 'complete';
       resourceType = 'shopping';
-      const match = trimmed.match(/^Complete a shopping item:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
+      const prefix = trimmed.startsWith('Complete an item:') ? 'Complete an item:' : 'Complete a shopping item:';
+      const match = trimmed.match(new RegExp(`^${prefix}\\s*(.+?)(?:\\s*-\\s*on folder:\\s*(.+))?$`, 'i'));
       if (match) {
         taskName = match[1].trim();
         folderRoute = match[2]?.trim();
