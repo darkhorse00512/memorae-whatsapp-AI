@@ -32,7 +32,6 @@ import { useToast } from "@imaginecalendar/ui/use-toast";
 import { format, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { CostOverview } from "@/components/analytics/cost-overview";
 import { CostTrends } from "@/components/analytics/cost-trends";
-import { UserCostBreakdown } from "@/components/analytics/user-cost-breakdown";
 import { cn } from "@imaginecalendar/ui/cn";
 
 export default function AnalyticsPage() {
@@ -292,7 +291,7 @@ export default function AnalyticsPage() {
         </Card>
       )}
 
-      {/* Overview Cards - Top 4 Cards */}
+      {/* Overview Cards - Static Data (Not affected by date range) */}
       {isLoading ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
@@ -307,7 +306,7 @@ export default function AnalyticsPage() {
             </Card>
           ))}
         </div>
-      ) : stats ? (
+      ) : (stats && overview) ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <Card className="border shadow-sm hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
@@ -317,19 +316,9 @@ export default function AnalyticsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold mb-2">{stats.totalOutgoingMessages.toLocaleString()}</div>
+              <div className="text-3xl font-bold mb-2">{overview.totalOutgoingMessages.toLocaleString()}</div>
               <p className="text-xs text-muted-foreground">
-                {stats.growth.messageGrowthPercent >= 0 ? (
-                  <span className="text-green-600 dark:text-green-500 flex items-center gap-1">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    +{stats.growth.messageGrowthPercent.toFixed(1)}% from last month
-                  </span>
-                ) : (
-                  <span className="text-red-600 dark:text-red-500 flex items-center gap-1">
-                    <TrendingDown className="h-3.5 w-3.5" />
-                    {stats.growth.messageGrowthPercent.toFixed(1)}% from last month
-                  </span>
-                )}
+                Since cost tracking began
               </p>
             </CardContent>
           </Card>
@@ -342,9 +331,24 @@ export default function AnalyticsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold mb-2">{formatCurrency(stats.totalCostCents)}</div>
+              <div className="text-3xl font-bold mb-2">{formatCurrency(overview.totalCostCents)}</div>
               <p className="text-xs text-muted-foreground">
-                {formatUsdCurrency(stats.totalCostCents)} USD
+                {formatUsdCurrency(overview.totalCostCents)} USD
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-semibold">Cost Per Message</CardTitle>
+              <div className="h-10 w-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold mb-2">{formatUsdCurrency(overview.costPerMessageCents)}</div>
+              <p className="text-xs text-muted-foreground">
+                {formatCurrency(overview.costPerMessageCents)} ZAR
               </p>
             </CardContent>
           </Card>
@@ -352,8 +356,8 @@ export default function AnalyticsPage() {
           <Card className="border shadow-sm hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
               <CardTitle className="text-sm font-semibold">This Month</CardTitle>
-              <div className="h-10 w-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                <Calendar className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              <div className="h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                <Calendar className="h-5 w-5 text-orange-600 dark:text-orange-400" />
               </div>
             </CardHeader>
             <CardContent>
@@ -370,21 +374,6 @@ export default function AnalyticsPage() {
                     {stats.growth.costGrowthPercent.toFixed(1)}% from last month
                   </span>
                 )}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-semibold">Avg Daily Cost</CardTitle>
-              <div className="h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-orange-600 dark:text-orange-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold mb-2">{formatCurrency(stats.avgDailyCostCents)}</div>
-              <p className="text-xs text-muted-foreground">
-                Last 7 days average
               </p>
             </CardContent>
           </Card>
@@ -564,7 +553,7 @@ export default function AnalyticsPage() {
       {/* Main Analytics Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
         <div className="flex items-center justify-between">
-          <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
             <TabsTrigger value="overview" className="gap-2">
               <MessageSquare className="h-4 w-4" />
               Overview
@@ -572,10 +561,6 @@ export default function AnalyticsPage() {
             <TabsTrigger value="trends" className="gap-2">
               <TrendingUp className="h-4 w-4" />
               Cost Trends
-            </TabsTrigger>
-            <TabsTrigger value="users" className="gap-2">
-              <Users className="h-4 w-4" />
-              User Breakdown
             </TabsTrigger>
           </TabsList>
         </div>
@@ -648,10 +633,6 @@ export default function AnalyticsPage() {
           ) : trends ? (
             <CostTrends data={trends} loading={trendsLoading} />
           ) : null}
-        </TabsContent>
-
-        <TabsContent value="users" className="space-y-6 mt-6">
-          <UserCostBreakdown dateRange={queryDateRange} />
         </TabsContent>
       </Tabs>
     </div>
