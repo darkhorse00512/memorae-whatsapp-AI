@@ -1099,11 +1099,11 @@ async function processAIResponse(
       }
     }
 
-    // CRITICAL: "Create a list called X" - always create list folder, never file folder.
-    // The AI sometimes maps "create a list" to "Create a file folder" (document). Intercept for any titleType.
+    // CRITICAL: "Create a list called X" / "Create a new list called X" - always create list folder, never file/friend folder.
+    // The AI sometimes maps "create a list" to "Create a file folder" or "Create a friend folder". Intercept for any titleType.
     if (originalUserText) {
       const createListMatch = originalUserText.match(
-        /(?:create|make)\s+(?:a\s+)?list\s+(?:(?:called|named)\s+)?["']?([^"'\n]+)["']?\.?$/i
+        /(?:create|make)\s+(?:a\s+)?(?:new\s+)?list\s+(?:(?:called|named)\s+)?["']?([^"'\n]+)["']?\.?$/i
       );
       if (createListMatch && createListMatch[1]) {
         const listName = createListMatch[1].trim();
