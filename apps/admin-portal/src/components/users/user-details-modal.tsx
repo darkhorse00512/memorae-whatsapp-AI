@@ -207,7 +207,7 @@ export function UserDetailsModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto p-0">
-        <DialogHeader className="px-6 pt-6 pb-4">
+        <DialogHeader className="px-6 pt-6 pb-6">
           <DialogTitle className="text-2xl font-bold flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
               <User className="h-5 w-5 text-primary" />
@@ -222,21 +222,21 @@ export function UserDetailsModal({
                   </Badge>
                 )}
               </div>
-              <DialogDescription className="text-sm font-normal mt-1">
+              <DialogDescription className="text-sm font-normal mt-2">
                 Member since {format(new Date(user.createdAt), "MMMM d, yyyy")}
               </DialogDescription>
             </div>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="px-6 pb-6 space-y-4">
+        <div className="px-6 pb-6 space-y-6">
           {/* Status Overview Cards */}
           <div className="grid grid-cols-2 gap-4">
             {/* Plan Card */}
             <Card className="border-2 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
                     <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center", 
                       planConfig.className.replace('bg-', 'bg-').replace('-50', '-100'))}>
                       <planConfig.icon className={cn("h-4 w-4", planConfig.iconColor)} />
@@ -252,9 +252,9 @@ export function UserDetailsModal({
 
             {/* Status Card */}
             <Card className="border-2 shadow-sm hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
                     <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center", 
                       statusConfig.className.replace('bg-', 'bg-').replace('-50', '-100'))}>
                       <statusConfig.icon className={cn("h-4 w-4", statusConfig.iconColor)} />
@@ -272,11 +272,11 @@ export function UserDetailsModal({
           {/* Cancellation Warning */}
           {user.cancelAtPeriodEnd && user.currentPeriodEnd && (
             <Card className="border-orange-200 bg-orange-50">
-              <CardContent className="p-4">
-                <div className="flex items-start gap-3">
+              <CardContent className="p-5">
+                <div className="flex items-start gap-4">
                   <AlertCircle className="h-5 w-5 text-orange-600 mt-0.5 flex-shrink-0" />
                   <div className="flex-1">
-                    <h4 className="font-semibold text-orange-900 mb-1">Subscription Ending</h4>
+                    <h4 className="font-semibold text-orange-900 mb-2">Subscription Ending</h4>
                     <p className="text-sm text-orange-700">
                       This subscription will be cancelled on{" "}
                       <span className="font-semibold">
@@ -292,35 +292,35 @@ export function UserDetailsModal({
           {/* Contact Information */}
           <Card className="border shadow-sm">
             <CardContent className="p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-5 flex items-center gap-2">
                 <Mail className="h-4 w-4 text-primary" />
                 Contact Information
               </h3>
               <div className="space-y-4">
-                <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                   <span className="text-sm text-muted-foreground font-medium">Email</span>
                   <span className="text-sm text-foreground break-all">{user.email}</span>
                 </div>
                 
                 {user.phone ? (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">Phone</span>
                     <span className="text-sm text-foreground">{user.phone}</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">Phone</span>
                     <span className="text-sm text-muted-foreground italic">Not provided</span>
                   </div>
                 )}
 
                 {user.company ? (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">Company</span>
                     <span className="text-sm text-foreground">{user.company}</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">Company</span>
                     <span className="text-sm text-muted-foreground italic">Not provided</span>
                   </div>
@@ -333,13 +333,13 @@ export function UserDetailsModal({
           {hasProfileInfo && (
             <Card className="border shadow-sm">
               <CardContent className="p-5">
-                <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-foreground mb-5 flex items-center gap-2">
                   <UserCircle className="h-4 w-4 text-primary" />
                   Profile Information
                 </h3>
                 <div className="space-y-4">
                   {user.country && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <Globe className="h-3.5 w-3.5" />
                         Country
@@ -349,7 +349,7 @@ export function UserDetailsModal({
                   )}
 
                   {user.ageGroup && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <Users className="h-3.5 w-3.5" />
                         Age Group
@@ -359,7 +359,7 @@ export function UserDetailsModal({
                   )}
 
                   {user.gender && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <User className="h-3.5 w-3.5" />
                         Gender
@@ -369,7 +369,7 @@ export function UserDetailsModal({
                   )}
 
                   {user.birthday && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <Cake className="h-3.5 w-3.5" />
                         Birthday
@@ -381,7 +381,7 @@ export function UserDetailsModal({
                   )}
 
                   {user.mainUse && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <Target className="h-3.5 w-3.5" />
                         Primary Use
@@ -395,7 +395,7 @@ export function UserDetailsModal({
                   )}
 
                   {user.howHeardAboutUs && (
-                    <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                    <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                       <span className="text-sm text-muted-foreground font-medium flex items-center gap-1.5">
                         <Megaphone className="h-3.5 w-3.5" />
                         Referral Source
@@ -420,7 +420,7 @@ export function UserDetailsModal({
                 Subscription Details
               </h3>
               <div className="space-y-4">
-                <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                   <span className="text-sm text-muted-foreground font-medium">Account Type</span>
                   <div>
                     {user.isAdmin ? (
@@ -436,7 +436,7 @@ export function UserDetailsModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                   <span className="text-sm text-muted-foreground font-medium">Joined</span>
                   <div>
                     <span className="text-sm text-foreground">
@@ -449,7 +449,7 @@ export function UserDetailsModal({
                 </div>
 
                 {user.currentPeriodEnd && (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">
                       {user.cancelAtPeriodEnd ? "Expires" : "Next Billing"}
                     </span>
@@ -465,7 +465,7 @@ export function UserDetailsModal({
                 )}
 
                 {user.cancelledAt && (
-                  <div className="grid grid-cols-[150px_1fr] items-start gap-3">
+                  <div className="grid grid-cols-[150px_1fr] items-start gap-4">
                     <span className="text-sm text-muted-foreground font-medium">Cancelled</span>
                     <div>
                       <span className="text-sm text-red-600 font-medium">

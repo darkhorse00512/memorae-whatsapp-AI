@@ -162,12 +162,18 @@ export function RefundModal({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-lg border bg-muted/50 p-4">
-            <div className="space-y-2">
-              <h4 className="font-medium">User Details</h4>
-              <div className="text-sm text-muted-foreground space-y-1">
-                <p><strong>Name:</strong> {user.name || "Not provided"}</p>
-                <p><strong>Email:</strong> {user.email}</p>
+          <div className="rounded-lg border bg-muted/50 p-5">
+            <div className="space-y-3">
+              <h4 className="font-semibold text-sm">User Details</h4>
+              <div className="rounded-md bg-background/50 p-4 space-y-2.5">
+                <div className="text-sm">
+                  <span className="font-medium text-muted-foreground">Name:</span>
+                  <span className="ml-2 text-foreground">{user.name || "Not provided"}</span>
+                </div>
+                <div className="text-sm">
+                  <span className="font-medium text-muted-foreground">Email:</span>
+                  <span className="ml-2 text-foreground">{user.email}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -200,18 +206,18 @@ export function RefundModal({
         </DialogHeader>
 
         <div className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="payment">Select Payment to Refund</Label>
+          <div className="space-y-3">
+            <Label htmlFor="payment" className="text-sm font-semibold">Select Payment to Refund</Label>
             <Select value={selectedPayment} onValueChange={setSelectedPayment}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11">
                 <SelectValue placeholder="Choose a payment..." />
               </SelectTrigger>
               <SelectContent>
                 {userPayments.map((payment) => (
                   <SelectItem key={payment.id} value={payment.id}>
-                    <div className="flex justify-between items-center w-full">
-                      <span>{payment.invoiceNumber}</span>
-                      <span className="ml-4 text-muted-foreground">
+                    <div className="flex justify-between items-center w-full gap-4">
+                      <span className="font-medium">{payment.invoiceNumber}</span>
+                      <span className="text-muted-foreground text-sm">
                         R{(payment.totalAmount / 100).toFixed(2)} - {new Date(payment.paidAt!).toLocaleDateString()}
                       </span>
                     </div>
@@ -222,40 +228,52 @@ export function RefundModal({
           </div>
 
           {selectedPaymentData && (
-            <div className="rounded-lg border bg-muted/50 p-4">
-              <div className="space-y-2">
-                <h4 className="font-medium">Payment Details</h4>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p><strong>Invoice:</strong> {selectedPaymentData.invoiceNumber}</p>
-                  <p><strong>Amount:</strong> R{(selectedPaymentData.totalAmount / 100).toFixed(2)} ({selectedPaymentData.currency})</p>
-                  <p><strong>Paid On:</strong> {new Date(selectedPaymentData.paidAt!).toLocaleDateString()}</p>
-                  <p><strong>Description:</strong> {selectedPaymentData.description}</p>
+            <div className="rounded-lg border bg-muted/50 p-5">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-sm">Payment Details</h4>
+                <div className="rounded-md bg-background/50 p-4 space-y-2.5">
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Invoice:</span>
+                    <span className="ml-2 text-foreground">{selectedPaymentData.invoiceNumber}</span>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Amount:</span>
+                    <span className="ml-2 text-foreground">R{(selectedPaymentData.totalAmount / 100).toFixed(2)} ({selectedPaymentData.currency})</span>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Paid On:</span>
+                    <span className="ml-2 text-foreground">{new Date(selectedPaymentData.paidAt!).toLocaleDateString()}</span>
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-medium text-muted-foreground">Description:</span>
+                    <span className="ml-2 text-foreground">{selectedPaymentData.description}</span>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
           {selectedPayment && (
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <Label>Refund Type</Label>
-                <RadioGroup value={refundType} onValueChange={(value) => setRefundType(value as "full" | "partial")}>
-                  <div className="flex items-center space-x-2">
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <Label className="text-sm font-semibold">Refund Type</Label>
+                <RadioGroup value={refundType} onValueChange={(value) => setRefundType(value as "full" | "partial")} className="space-y-3">
+                  <div className="flex items-center space-x-3">
                     <RadioGroupItem value="full" id="full" />
-                    <Label htmlFor="full">
+                    <Label htmlFor="full" className="cursor-pointer">
                       Full refund (R{(maxRefundAmount / 100).toFixed(2)})
                     </Label>
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-3">
                     <RadioGroupItem value="partial" id="partial" />
-                    <Label htmlFor="partial">Partial refund</Label>
+                    <Label htmlFor="partial" className="cursor-pointer">Partial refund</Label>
                   </div>
                 </RadioGroup>
               </div>
 
               {refundType === "partial" && (
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Refund Amount (ZAR)</Label>
+                <div className="space-y-3">
+                  <Label htmlFor="amount" className="text-sm font-semibold">Refund Amount (ZAR)</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -265,6 +283,7 @@ export function RefundModal({
                     placeholder="0.00"
                     value={customAmount}
                     onChange={(e) => setCustomAmount(e.target.value)}
+                    className="h-11"
                   />
                   <p className="text-xs text-muted-foreground">
                     Maximum refund amount: R{(maxRefundAmount / 100).toFixed(2)}
@@ -272,14 +291,14 @@ export function RefundModal({
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="reason">Reason for Refund *</Label>
+              <div className="space-y-3">
+                <Label htmlFor="reason" className="text-sm font-semibold">Reason for Refund *</Label>
                 <Textarea
                   id="reason"
                   placeholder="e.g., Service issue, user complaint, billing error, goodwill gesture..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="min-h-[80px]"
+                  className="min-h-[100px] resize-none"
                   required
                 />
               </div>

@@ -63,158 +63,103 @@ export function CostOverview({ data }: CostOverviewProps) {
   const costProgress = data.lastMonthCostCents > 0 ? (data.currentMonthCostCents / data.lastMonthCostCents) * 100 : 100;
 
   return (
-    <div className="space-y-6">
-      {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Messages Sent</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{data.totalOutgoingMessages.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">
-              Since cost tracking began
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(data.totalCostCents)}</div>
-            <p className="text-xs text-muted-foreground">
-              {formatUsdCurrency(data.totalCostCents)} USD
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{data.todayMessages}</div>
-            <p className="text-xs text-muted-foreground">
-              {formatCurrency(data.todayCostCents)} cost
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Cost Per Message</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatUsdCurrency(data.costPerMessageCents)}</div>
-            <p className="text-xs text-muted-foreground">
-              {formatCurrency(data.costPerMessageCents)} ZAR
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Monthly Comparison */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Calendar className="h-5 w-5" />
+    <div className="space-y-8">
+      {/* Date Range Dependent Content - Monthly Comparison */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Calendar className="h-5 w-5 text-primary" />
               <span>This Month vs Last Month</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="mt-1">
               Messages sent and costs comparison
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
+          <CardContent className="space-y-6">
+            <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Messages</span>
-                <div className="flex items-center space-x-2">
+                <span className="text-sm font-semibold">Messages</span>
+                <div className="flex items-center gap-2">
                   {messageGrowth >= 0 ? (
-                    <ArrowUpRight className="h-4 w-4 text-green-600" />
+                    <ArrowUpRight className="h-4 w-4 text-green-600 dark:text-green-500" />
                   ) : (
-                    <ArrowDownRight className="h-4 w-4 text-red-600" />
+                    <ArrowDownRight className="h-4 w-4 text-red-600 dark:text-red-500" />
                   )}
-                  <Badge variant={messageGrowth >= 0 ? "default" : "destructive"}>
+                  <Badge variant={messageGrowth >= 0 ? "default" : "destructive"} className="px-2.5 py-0.5">
                     {messageGrowth >= 0 ? '+' : ''}{messageGrowth.toFixed(1)}%
                   </Badge>
                 </div>
               </div>
-              <div className="flex justify-between text-sm">
-                <span>This month: {data.currentMonthMessages.toLocaleString()}</span>
-                <span>Last month: {data.lastMonthMessages.toLocaleString()}</span>
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>This month: <span className="font-semibold text-foreground">{data.currentMonthMessages.toLocaleString()}</span></span>
+                <span>Last month: <span className="font-semibold text-foreground">{data.lastMonthMessages.toLocaleString()}</span></span>
               </div>
-              <Progress value={Math.min(messageProgress, 100)} className="h-2" />
+              <Progress value={Math.min(messageProgress, 100)} className="h-2.5" />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Cost</span>
-                <div className="flex items-center space-x-2">
+                <span className="text-sm font-semibold">Cost</span>
+                <div className="flex items-center gap-2">
                   {costGrowth >= 0 ? (
-                    <ArrowUpRight className="h-4 w-4 text-green-600" />
+                    <ArrowUpRight className="h-4 w-4 text-green-600 dark:text-green-500" />
                   ) : (
-                    <ArrowDownRight className="h-4 w-4 text-red-600" />
+                    <ArrowDownRight className="h-4 w-4 text-red-600 dark:text-red-500" />
                   )}
-                  <Badge variant={costGrowth >= 0 ? "default" : "destructive"}>
+                  <Badge variant={costGrowth >= 0 ? "default" : "destructive"} className="px-2.5 py-0.5">
                     {costGrowth >= 0 ? '+' : ''}{costGrowth.toFixed(1)}%
                   </Badge>
                 </div>
               </div>
-              <div className="flex justify-between text-sm">
-                <span>This month: {formatCurrency(data.currentMonthCostCents)}</span>
-                <span>Last month: {formatCurrency(data.lastMonthCostCents)}</span>
+              <div className="flex justify-between text-sm text-muted-foreground">
+                <span>This month: <span className="font-semibold text-foreground">{formatCurrency(data.currentMonthCostCents)}</span></span>
+                <span>Last month: <span className="font-semibold text-foreground">{formatCurrency(data.lastMonthCostCents)}</span></span>
               </div>
-              <Progress value={Math.min(costProgress, 100)} className="h-2" />
+              <Progress value={Math.min(costProgress, 100)} className="h-2.5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="h-5 w-5" />
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <TrendingUp className="h-5 w-5 text-primary" />
               <span>Monthly Projections</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="mt-1">
               Based on current daily averages (Day {daysInMonth} of month)
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
+          <CardContent className="space-y-6">
+            <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Projected Messages</span>
-                <span className="text-sm font-semibold">
+                <span className="text-sm font-semibold">Projected Messages</span>
+                <span className="text-lg font-bold">
                   {Math.round(projectedMonthlyMessages).toLocaleString()}
                 </span>
               </div>
-              <div className="text-xs text-muted-foreground">
-                Daily average: {avgDailyMessages.toFixed(1)} messages
+              <div className="text-xs text-muted-foreground bg-muted/50 p-2 rounded-md">
+                Daily average: <span className="font-medium">{avgDailyMessages.toFixed(1)}</span> messages
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Projected Cost</span>
-                <span className="text-sm font-semibold">
+                <span className="text-sm font-semibold">Projected Cost</span>
+                <span className="text-lg font-bold">
                   {formatCurrency(Math.round(projectedMonthlyCost))}
                 </span>
               </div>
-              <div className="text-xs text-muted-foreground">
-                Daily average: {formatCurrency(avgDailyCost)} ({formatUsdCurrency(avgDailyCost)})
+              <div className="text-xs text-muted-foreground bg-muted/50 p-2 rounded-md">
+                Daily average: <span className="font-medium">{formatCurrency(avgDailyCost)}</span> ({formatUsdCurrency(avgDailyCost)})
               </div>
             </div>
 
-            <div className="pt-2 border-t">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Exchange Rate</span>
-                <span className="text-sm">
+            <div className="pt-4 border-t">
+              <div className="flex justify-between items-center bg-muted/30 p-3 rounded-md">
+                <span className="text-sm font-medium text-muted-foreground">Exchange Rate</span>
+                <span className="text-sm font-semibold">
                   1 USD = {data.usdToZarRate.toFixed(2)} ZAR
                 </span>
               </div>
@@ -222,40 +167,6 @@ export function CostOverview({ data }: CostOverviewProps) {
           </CardContent>
         </Card>
       </div>
-
-      {/* Key Metrics Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Key Performance Indicators</CardTitle>
-          <CardDescription>
-            WhatsApp messaging cost efficiency metrics
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">
-                {data.totalOutgoingMessages > 0 ? ((data.totalCostCents / data.totalOutgoingMessages) * data.usdToZarRate / 100).toFixed(4) : '0.0000'}
-              </div>
-              <div className="text-sm text-muted-foreground">ZAR per Message</div>
-            </div>
-
-            <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-2xl font-bold text-green-600">
-                {avgDailyMessages.toFixed(1)}
-              </div>
-              <div className="text-sm text-muted-foreground">Avg Messages/Day</div>
-            </div>
-
-            <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-2xl font-bold text-purple-600">
-                {formatCurrency(avgDailyCost)}
-              </div>
-              <div className="text-sm text-muted-foreground">Avg Cost/Day</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
