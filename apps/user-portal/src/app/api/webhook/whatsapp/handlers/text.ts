@@ -1009,6 +1009,25 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Mark all items as complete" / "Complete all items" - intercept to ensure correct routing.
+    if (originalUserText) {
+      const markAllCompleteMatch = /^(?:mark\s+all\s+items\s+(?:as\s+)?complete|complete\s+all\s+items)\.?$/i.test(originalUserText.trim());
+      if (markAllCompleteMatch) {
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const parsed = executor.parseAction('Complete all items');
+        if (parsed && parsed.action === 'complete') {
+          const tz = userTimezone || 'Africa/Johannesburg';
+          const result = await executor.executeAction(parsed, tz);
+          if (result.message.trim().length > 0) {
+            await whatsappService.sendTextMessage(recipient, result.message);
+            logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+            logger.info({ userId, originalUserText }, 'Mark-all-complete override');
+            return;
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Delete all lists" / "Delete all items" - intercept to ensure correct routing.
     if (originalUserText) {
       const delAllListsMatch = /^delete\s+all\s+lists\.?$/i.test(originalUserText.trim());
