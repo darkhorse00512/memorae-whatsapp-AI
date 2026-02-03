@@ -81,16 +81,16 @@ export function DeleteUserModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
-              <div className="space-y-1">
-                <h4 className="font-medium text-destructive">Warning</h4>
+        <div className="space-y-6">
+          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-5">
+            <div className="flex items-start gap-4">
+              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="space-y-2 flex-1">
+                <h4 className="font-semibold text-destructive">Warning</h4>
                 <p className="text-sm text-muted-foreground">
                   Deleting this user will:
                 </p>
-                <ul className="text-sm text-muted-foreground list-disc list-inside ml-4 space-y-1">
+                <ul className="text-sm text-muted-foreground list-disc list-inside ml-2 space-y-1.5">
                   <li>Permanently remove their account and profile</li>
                   <li>Cancel any active subscriptions</li>
                   <li>Preserve payment history for legal compliance</li>
@@ -100,24 +100,36 @@ export function DeleteUserModal({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <h4 className="font-medium">User Details</h4>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p><strong>Name:</strong> {user.name || "Not provided"}</p>
-              <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>Plan:</strong> {user.plan || "trial"}</p>
-              <p><strong>Status:</strong> {user.subscriptionStatus || "active"}</p>
+          <div className="space-y-3">
+            <h4 className="font-semibold text-sm">User Details</h4>
+            <div className="rounded-md bg-muted/30 p-4 space-y-2.5">
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Name:</span>
+                <span className="ml-2 text-foreground">{user.name || "Not provided"}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Email:</span>
+                <span className="ml-2 text-foreground">{user.email}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Plan:</span>
+                <span className="ml-2 text-foreground">{user.plan || "trial"}</span>
+              </div>
+              <div className="text-sm">
+                <span className="font-medium text-muted-foreground">Status:</span>
+                <span className="ml-2 text-foreground">{user.subscriptionStatus || "active"}</span>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reason">Reason for deletion (optional)</Label>
+          <div className="space-y-3">
+            <Label htmlFor="reason" className="text-sm font-semibold">Reason for deletion (optional)</Label>
             <Textarea
               id="reason"
               placeholder="e.g., Policy violation, user request, data cleanup..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="min-h-[80px]"
+              className="min-h-[100px] resize-none"
             />
           </div>
         </div>
