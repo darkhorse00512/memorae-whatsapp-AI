@@ -835,6 +835,8 @@ export function buildMergedWhatsappPrompt(
     '    • "rename groceries to food" → Edit a list folder: Groceries - to: Food',
     '    • "Change Home List to primary" / "Change Homt List to primary" / "Make Groceries primary" → Set primary list: Home List (or Homt List, or Groceries)',
     '    • "delete groceries folder" → Delete a list folder: Groceries',
+    '    • "delete all lists" / "remove all lists" / "clear all lists" → Delete all list folders',
+    '    • "delete all items" / "remove all items" / "clear all items" → Delete all items',
     '    • "share drink list with family" → Share a shopping list folder: Drink list - with: Family - permission: view',
     '    • "share grocery list with family friends" → Share a shopping list folder: Grocery list - with: Family - permission: view',
     '    • "share X with work contacts" → Share a shopping list folder: X - with: Work - permission: view',

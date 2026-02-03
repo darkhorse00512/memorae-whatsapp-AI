@@ -128,6 +128,7 @@ export interface ParsedAction {
   friendAddressType?: 'home' | 'office' | 'parents_house'; // For friend operations: address type
   permission?: 'view' | 'edit'; // For share operations: permission level
   itemNumbers?: number[]; // For deletion by numbers: [1, 3, 5]
+  deleteAllItems?: boolean; // For "Delete all items"
   category?: string; // For shopping list items: category name
   reminderCategory?: string; // For reminders: category name
 }
@@ -453,11 +454,15 @@ export class ActionExecutor {
       } else {
         missingFields.push('item name, new name, or folder');
       }
-    } else if (trimmed.startsWith('Delete a shopping item:') || trimmed.startsWith('Delete shopping items:') || trimmed.startsWith('Delete shopping item:')) {
+    } else if (trimmed.startsWith('Delete all items') || trimmed.startsWith('Delete items: all')) {
       action = 'delete';
       resourceType = 'shopping';
-      // Extract everything after "Delete a shopping item:" or "Delete shopping items:" or "Delete shopping item:"
-      const afterPrefix = trimmed.replace(/^Delete (a )?shopping items?:\s*/i, '').trim();
+      (parsed as ParsedAction).deleteAllItems = true;
+    } else if (trimmed.startsWith('Delete a shopping item:') || trimmed.startsWith('Delete shopping items:') || trimmed.startsWith('Delete shopping item:') || trimmed.startsWith('Delete items:')) {
+      action = 'delete';
+      resourceType = 'shopping';
+      // Extract everything after "Delete a shopping item:" or "Delete shopping items:" or "Delete shopping item:" or "Delete items:"
+      const afterPrefix = trimmed.replace(/^Delete (a )?shopping items?:\s*|^Delete items:\s*/i, '').trim();
       
       logger.info({ afterPrefix, trimmed }, 'Parsing Delete shopping item command');
       
@@ -491,7 +496,8 @@ export class ActionExecutor {
       }
       
       // Regular name-based deletion (handle both singular and plural forms)
-      const match = trimmed.match(/^Delete (a )?shopping items?:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
+      const match = trimmed.match(/^Delete (a )?shopping items?:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i) ||
+        trimmed.match(/^Delete items:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
       if (match) {
         taskName = match[2].trim();
         folderRoute = match[3]?.trim();
@@ -1179,6 +1185,11 @@ export class ActionExecutor {
       } else {
         missingFields.push('folder name or new name');
       }
+    } else if (trimmed.startsWith('Delete all list folders') || trimmed.startsWith('Delete all lists')) {
+      action = 'delete';
+      resourceType = 'folder';
+      isShoppingListFolder = true;
+      folderRoute = 'all';
     } else if (trimmed.startsWith('Delete a list folder:') || trimmed.startsWith('Delete a shopping list folder:')) {
       action = 'delete';
       resourceType = 'folder';
@@ -1486,6 +1497,8 @@ export class ActionExecutor {
         trimmed.startsWith('Edit a list folder:') ||
         trimmed.startsWith('Edit a shopping list folder:') ||
         trimmed.startsWith('Set primary list:') ||
+        trimmed.startsWith('Delete all list folders') ||
+        trimmed.startsWith('Delete all lists') ||
         trimmed.startsWith('Delete a list folder:') ||
         trimmed.startsWith('Delete a shopping list folder:') ||
         trimmed.startsWith('Create a shopping list category:') ||
@@ -2778,8 +2791,34 @@ export class ActionExecutor {
       itemNumbers: parsed.itemNumbers, 
       taskName: parsed.taskName, 
       folderRoute: parsed.folderRoute,
+      deleteAllItems: parsed.deleteAllItems,
       userId: this.userId 
     }, 'deleteShoppingItem called');
+
+    // Check if this is "delete all items"
+    if (parsed.deleteAllItems) {
+      const items = await getUserShoppingListItems(this.db, this.userId, {});
+      if (items.length === 0) {
+        return {
+          success: true,
+          message: "You don't have any items to delete.",
+        };
+      }
+      let deleted = 0;
+      for (const item of items) {
+        try {
+          await deleteShoppingListItem(this.db, item.id, this.userId);
+          deleted++;
+        } catch (err) {
+          logger.warn({ error: err, itemId: item.id, userId: this.userId }, 'Failed to delete item in delete all');
+        }
+      }
+      this.clearListContext();
+      return {
+        success: true,
+        message: `⛔ *All Items Deleted:*\n${deleted} item${deleted !== 1 ? 's' : ''} removed.`,
+      };
+    }
     
     // Check if this is number-based deletion
     if (parsed.itemNumbers && parsed.itemNumbers.length > 0) {
@@ -11078,6 +11117,30 @@ export class ActionExecutor {
     }
 
     try {
+      if (parsed.folderRoute.toLowerCase() === 'all') {
+        const folders = await getUserShoppingListFolders(this.db, this.userId);
+        const ownedFolders = folders.filter((f: any) => !f.isSharedWithMe);
+        if (ownedFolders.length === 0) {
+          return {
+            success: true,
+            message: "You don't have any list folders to delete.",
+          };
+        }
+        let deleted = 0;
+        for (const folder of ownedFolders) {
+          try {
+            await deleteShoppingListFolder(this.db, folder.id, this.userId);
+            deleted++;
+          } catch (err) {
+            logger.warn({ error: err, folderId: folder.id, userId: this.userId }, 'Failed to delete folder in delete all');
+          }
+        }
+        return {
+          success: true,
+          message: `⛔ *All List Folders Deleted:*\n${deleted} folder${deleted !== 1 ? 's' : ''} removed.`,
+        };
+      }
+
       const folderId = await this.resolveShoppingListFolderRoute(parsed.folderRoute);
       if (!folderId) {
         return {
