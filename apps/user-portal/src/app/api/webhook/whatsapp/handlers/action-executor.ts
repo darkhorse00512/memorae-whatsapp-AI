@@ -3031,7 +3031,7 @@ export class ActionExecutor {
       }
       return {
         success: true,
-        message: `✅ *All Items Marked Complete:*\n${completed} item${completed !== 1 ? 's' : ''} marked as completed.`,
+        message: `✅ *All Items Marked Complete:*\n${completed} item${completed !== 1 ? 's' : ''} marked as purchased.`,
       };
     }
 
