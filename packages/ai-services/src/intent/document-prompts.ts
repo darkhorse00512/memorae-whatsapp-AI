@@ -77,7 +77,7 @@ export function buildWhatsappDocumentPrompt(
     "CRITICAL EXAMPLES (always follow this pattern):",
     '  • "create a document folder called Work" → Create a file folder: Work',
     '  • "create a folder called Work" → Create a file folder: Work',
-    '  • ⚠️ "create a list called X" is NOT document - use Create a list folder: X',
+    '  • ⚠️ "create a list called X" / "create a new list called X" is NOT document - use Create a list folder: X',
     '  • "make a folder for Photos" → Create a file folder: Photos',
     '  • "upload a file called Report.pdf" → Create a file: Report.pdf - on folder: Uncategorized',
     '  • "add a document Invoice.docx" → Create a file: Invoice.docx - on folder: Uncategorized',

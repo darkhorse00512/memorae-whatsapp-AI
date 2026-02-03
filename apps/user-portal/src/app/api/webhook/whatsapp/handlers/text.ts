@@ -1009,33 +1009,9 @@ async function processAIResponse(
       }
     }
 
-    // CRITICAL: "Mark X as completed" - treat as shopping item completion (not reminder).
+    // CRITICAL: "Mark all items as complete" / "Complete all items" - MUST run BEFORE "Mark X as completed".
     if (originalUserText) {
-      const markAsCompletedMatch = originalUserText.trim().match(
-        /^mark\s+(.+?)\s+as\s+completed\.?$/i
-      );
-      if (markAsCompletedMatch && markAsCompletedMatch[1]) {
-        const itemName = markAsCompletedMatch[1].trim();
-        if (itemName.length > 0 && !/^all\s*$/i.test(itemName)) {
-          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
-          const parsed = executor.parseAction(`Complete an item: ${itemName}`);
-          if (parsed && parsed.action === 'complete' && parsed.resourceType === 'shopping') {
-            const tz = userTimezone || 'Africa/Johannesburg';
-            const result = await executor.executeAction(parsed, tz);
-            if (result.message.trim().length > 0) {
-              await whatsappService.sendTextMessage(recipient, result.message);
-              logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
-              logger.info({ userId, itemName, originalUserText }, 'Mark-X-as-completed override');
-              return;
-            }
-          }
-        }
-      }
-    }
-
-    // CRITICAL: "Mark all items as complete" / "Complete all items" - intercept to ensure correct routing.
-    if (originalUserText) {
-      const markAllCompleteMatch = /^(?:mark\s+all\s+items\s+(?:as\s+)?complete|complete\s+all\s+items)\.?$/i.test(originalUserText.trim());
+      const markAllCompleteMatch = /^(?:mark\s+all\s+items\s+(?:as\s+)?complete[d]?|complete\s+all\s+items)\.?$/i.test(originalUserText.trim());
       if (markAllCompleteMatch) {
         const executor = new ActionExecutor(db, userId, whatsappService, recipient);
         const parsed = executor.parseAction('Complete all items');
@@ -1047,6 +1023,30 @@ async function processAIResponse(
             logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
             logger.info({ userId, originalUserText }, 'Mark-all-complete override');
             return;
+          }
+        }
+      }
+    }
+
+    // CRITICAL: "Mark X as completed" - treat as item completion (not reminder). Runs after "mark all" check.
+    if (originalUserText) {
+      const markAsCompletedMatch = originalUserText.trim().match(
+        /^mark\s+(.+?)\s+as\s+completed\.?$/i
+      );
+      if (markAsCompletedMatch && markAsCompletedMatch[1]) {
+        const itemName = markAsCompletedMatch[1].trim();
+        if (itemName.length > 0 && !/^all\s*$/i.test(itemName) && itemName.toLowerCase() !== 'all items') {
+          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+          const parsed = executor.parseAction(`Complete an item: ${itemName}`);
+          if (parsed && parsed.action === 'complete' && parsed.resourceType === 'shopping') {
+            const tz = userTimezone || 'Africa/Johannesburg';
+            const result = await executor.executeAction(parsed, tz);
+            if (result.message.trim().length > 0) {
+              await whatsappService.sendTextMessage(recipient, result.message);
+              logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+              logger.info({ userId, itemName, originalUserText }, 'Mark-X-as-completed override');
+              return;
+            }
           }
         }
       }
@@ -1099,11 +1099,11 @@ async function processAIResponse(
       }
     }
 
-    // CRITICAL: "Create a list called X" - always create list folder, never file folder.
-    // The AI sometimes maps "create a list" to "Create a file folder" (document). Intercept for any titleType.
+    // CRITICAL: "Create a list called X" / "Create a new list called X" - always create list folder, never file/friend folder.
+    // The AI sometimes maps "create a list" to "Create a file folder" or "Create a friend folder". Intercept for any titleType.
     if (originalUserText) {
       const createListMatch = originalUserText.match(
-        /(?:create|make)\s+(?:a\s+)?list\s+(?:(?:called|named)\s+)?["']?([^"'\n]+)["']?\.?$/i
+        /(?:create|make)\s+(?:a\s+)?(?:new\s+)?list\s+(?:(?:called|named)\s+)?["']?([^"'\n]+)["']?\.?$/i
       );
       if (createListMatch && createListMatch[1]) {
         const listName = createListMatch[1].trim();
