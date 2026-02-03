@@ -2,8 +2,7 @@
 // Copied from voice-worker for use in text message handling
 
 import type { Database } from '@imaginecalendar/database/client';
-import { getPrimaryCalendar, updateCalendarTokens, getWhatsAppCalendars, getCalendarsByIds, getCalendarsByProviderCalendarIds, getUserSubscription, getPlanById, getPlanTier, getUserCalendars } from '@imaginecalendar/database/queries';
-import { getPlanLimits } from '@imaginecalendar/database/utils/plan-limits';
+import { getPrimaryCalendar, updateCalendarTokens, getWhatsAppCalendars, getCalendarsByIds, getCalendarsByProviderCalendarIds, getUserSubscription, getPlanById, getPlanTier, getUserCalendars, getPlanLimits } from '@imaginecalendar/database/queries';
 import { createCalendarProvider } from '@imaginecalendar/calendar-integrations/factory';
 import type { Contact, CalendarProvider } from '@imaginecalendar/calendar-integrations/types';
 import type { ICalendarService, CalendarIntent } from '@imaginecalendar/ai-services';
