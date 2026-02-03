@@ -120,6 +120,19 @@ function pad(n: number): string {
 }
 
 /**
+ * Format a Date object for datetime-local input (YYYY-MM-DDTHH:mm)
+ * This preserves the local time without timezone conversion
+ */
+function formatDateForDateTimeLocal(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+/**
  * Create a Date object representing a specific time today in the user's timezone
  */
 function parseTimeStringToToday(timeStr: string, timezone?: string): Date {
@@ -944,7 +957,7 @@ export default function RemindersPage() {
       minuteOfHour: 0,
       intervalMinutes: 5,
       daysFromNow: 1,
-      targetDate: tomorrow.toISOString().slice(0, 16), // Format for datetime-local input
+      targetDate: formatDateForDateTimeLocal(tomorrow), // Format for datetime-local input (preserves local time)
       dayOfMonth: 1,
       month: 1,
       daysOfWeek: [1], // Default to Monday
@@ -1338,10 +1351,11 @@ export default function RemindersPage() {
 
   const openEditForm = useCallback((reminder: Reminder) => {
     const targetDateValue = reminder.targetDate
-      ? (reminder.targetDate instanceof Date
-        ? reminder.targetDate
-        : new Date(reminder.targetDate)
-      ).toISOString().slice(0, 16)
+      ? formatDateForDateTimeLocal(
+          reminder.targetDate instanceof Date
+            ? reminder.targetDate
+            : new Date(reminder.targetDate)
+        )
       : initialFormState.targetDate;
 
     setForm({
@@ -1451,9 +1465,35 @@ export default function RemindersPage() {
       payload.intervalMinutes = form.intervalMinutes;
     } else if (form.frequency === "once") {
       if (form.targetDate && form.targetDate.trim() !== "") {
-        payload.targetDate = new Date(form.targetDate);
+        // Parse datetime-local input correctly (format: "YYYY-MM-DDTHH:mm")
+        // datetime-local returns local time without timezone, so we need to parse it as local time
+        const dateTimeString = form.targetDate.trim();
+        // Split into date and time parts
+        const [datePart, timePart] = dateTimeString.split('T');
+        if (datePart && timePart) {
+          const [year, month, day] = datePart.split('-').map(Number);
+          const [hours, minutes] = timePart.split(':').map(Number);
+          
+          // Create date string in ISO format with explicit timezone offset
+          // We need to create a date that represents the exact local time the user entered
+          // The datetime-local input gives us local time, so we create a Date in local timezone
+          // When this Date is serialized to JSON (for API), it will be in UTC, but the backend
+          // should store it as-is and we'll convert it back when displaying
+          const localDate = new Date(year, month - 1, day, hours, minutes, 0, 0);
+          
+          // The Date object represents the correct moment in time
+          // When serialized, it becomes UTC, but we'll handle conversion on display
+          payload.targetDate = localDate;
+        } else {
+          // Fallback to original parsing if format is unexpected
+          payload.targetDate = new Date(form.targetDate);
+        }
       } else {
         payload.daysFromNow = form.daysFromNow;
+        // Include time field when using daysFromNow
+        if (form.time) {
+          payload.time = form.time;
+        }
       }
     } else if (form.frequency === "weekly") {
       payload.daysOfWeek = form.daysOfWeek;
@@ -1555,6 +1595,27 @@ export default function RemindersPage() {
     const ampm = hour >= 12 ? "PM" : "AM";
     const hour12 = hour % 12 || 12;
     return `${hour12}:${minutes || "00"} ${ampm}`;
+  };
+
+  // Helper function to get time for display (handles both time string and targetDate)
+  const getDisplayTime = (reminder: any) => {
+    // For "once" reminders with targetDate, extract time from targetDate
+    if (reminder.frequency === "once" && reminder.targetDate) {
+      const targetDate = reminder.targetDate instanceof Date 
+        ? reminder.targetDate 
+        : new Date(reminder.targetDate);
+      // Format time from targetDate in user's timezone
+      const userTimezone = (user as any)?.timezone || 'Africa/Johannesburg';
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: userTimezone,
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+      return formatter.format(targetDate);
+    }
+    // For other reminders, use the time string
+    return formatTime(reminder.time);
   };
 
   // Helper function to calculate time until next occurrence
@@ -2032,7 +2093,7 @@ export default function RemindersPage() {
               {filtered.map((r, index) => {
                 const timeUntilNext = getTimeUntilNext(r);
                 const frequencyText = getFrequencyText(r);
-                const timeText = formatTime(r.time);
+                const timeText = getDisplayTime(r);
                 
                 return (
                   <div
@@ -2545,7 +2606,7 @@ export default function RemindersPage() {
                       if (v === "date") {
                         const now = new Date();
                         now.setHours(9, 0, 0, 0);
-                        setForm({ ...form, targetDate: now.toISOString().slice(0, 16), daysFromNow: 0 });
+                        setForm({ ...form, targetDate: formatDateForDateTimeLocal(now), daysFromNow: 0 });
                       } else {
                         setForm({ ...form, targetDate: "", daysFromNow: 1 });
                       }
@@ -2574,7 +2635,7 @@ export default function RemindersPage() {
                         setForm({ ...form, targetDate: e.target.value })
                       }
                       className="h-11"
-                      min={new Date().toISOString().slice(0, 16)}
+                      min={formatDateForDateTimeLocal(new Date())}
                     />
                     <p className="text-xs text-gray-500">
                       Reminder will trigger on this specific date and time
