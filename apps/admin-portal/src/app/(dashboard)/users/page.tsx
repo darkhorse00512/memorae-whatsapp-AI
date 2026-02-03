@@ -62,6 +62,7 @@ export default function UsersPage() {
   const [planFilter, setPlanFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   // Modal states
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -81,17 +82,17 @@ export default function UsersPage() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when filters or per page change
   useEffect(() => {
     setCurrentPage(1);
-  }, [planFilter, statusFilter]);
+  }, [planFilter, statusFilter, perPage]);
 
   // Fetch users with server-side filtering
   const { data, isLoading, error, refetch } = useQuery({
     ...trpc.admin.getUsers.queryOptions({
       search: debouncedSearch || undefined,
       page: currentPage,
-      limit: 50,
+      limit: perPage,
       filters: {
         plan: planFilter as any,
         status: statusFilter as any,
@@ -469,11 +470,27 @@ export default function UsersPage() {
 
           {/* Pagination */}
           {data?.pagination && (
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                Showing {((data.pagination.page - 1) * data.pagination.limit) + 1} to{" "}
-                {Math.min(data.pagination.page * data.pagination.limit, data.pagination.totalCount)} of{" "}
-                {data.pagination.totalCount} users
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-muted-foreground">
+                  Showing {((data.pagination.page - 1) * data.pagination.limit) + 1} to{" "}
+                  {Math.min(data.pagination.page * data.pagination.limit, data.pagination.totalCount)} of{" "}
+                  {data.pagination.totalCount} users
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Per page:</span>
+                  <Select value={perPage.toString()} onValueChange={(val) => setPerPage(Number(val))}>
+                    <SelectTrigger className="w-[80px] h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="flex gap-2">
                 <Button
