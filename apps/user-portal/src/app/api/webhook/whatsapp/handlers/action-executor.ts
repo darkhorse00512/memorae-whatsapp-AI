@@ -129,6 +129,7 @@ export interface ParsedAction {
   permission?: 'view' | 'edit'; // For share operations: permission level
   itemNumbers?: number[]; // For deletion by numbers: [1, 3, 5]
   deleteAllItems?: boolean; // For "Delete all items"
+  completeAllItems?: boolean; // For "Mark all items as complete"
   category?: string; // For shopping list items: category name
   reminderCategory?: string; // For reminders: category name
 }
@@ -382,6 +383,7 @@ export class ActionExecutor {
     let friendAddressType: 'home' | 'office' | 'parents_house' | undefined;
     let permission: 'view' | 'edit' | undefined;
     let deleteAllItems: boolean | undefined;
+    let completeAllItems: boolean | undefined;
     let itemNumbers: number[] | undefined;
 
     // Shopping item operations (check before regular task)
@@ -502,6 +504,10 @@ export class ActionExecutor {
         logger.warn({ trimmed, afterPrefix }, 'Failed to parse shopping item deletion');
         missingFields.push('item name or folder');
       }
+    } else if (trimmed.startsWith('Complete all items') || trimmed.startsWith('Mark all items as complete')) {
+      action = 'complete';
+      resourceType = 'shopping';
+      completeAllItems = true;
     } else if (trimmed.startsWith('Complete a shopping item:')) {
       action = 'complete';
       resourceType = 'shopping';
@@ -1547,6 +1553,7 @@ export class ActionExecutor {
       ...(isShoppingListFolder ? { isShoppingListFolder: true } : {}),
       ...(itemNumbers ? { itemNumbers } : {}),
       ...(deleteAllItems ? { deleteAllItems: true } : {}),
+      ...(completeAllItems ? { completeAllItems: true } : {}),
     };
   }
 
@@ -3004,6 +3011,30 @@ export class ActionExecutor {
   }
 
   private async completeShoppingItem(parsed: ParsedAction): Promise<{ success: boolean; message: string }> {
+    if (parsed.completeAllItems) {
+      const items = await getUserShoppingListItems(this.db, this.userId, {});
+      const openItems = items.filter((i: any) => i.status === 'open');
+      if (openItems.length === 0) {
+        return {
+          success: true,
+          message: "All items are already marked as complete.",
+        };
+      }
+      let completed = 0;
+      for (const item of openItems) {
+        try {
+          await updateShoppingListItem(this.db, item.id, this.userId, { status: 'completed' });
+          completed++;
+        } catch (err) {
+          logger.warn({ error: err, itemId: item.id, userId: this.userId }, 'Failed to complete item in complete all');
+        }
+      }
+      return {
+        success: true,
+        message: `✅ *All Items Marked Complete:*\n${completed} item${completed !== 1 ? 's' : ''} marked as purchased.`,
+      };
+    }
+
     if (!parsed.taskName) {
       return {
         success: false,
