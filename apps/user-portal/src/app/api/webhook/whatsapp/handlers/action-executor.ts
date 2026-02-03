@@ -381,6 +381,8 @@ export class ActionExecutor {
     let longitude: number | undefined;
     let friendAddressType: 'home' | 'office' | 'parents_house' | undefined;
     let permission: 'view' | 'edit' | undefined;
+    let deleteAllItems: boolean | undefined;
+    let itemNumbers: number[] | undefined;
 
     // Shopping item operations (check before regular task)
     if (trimmed.startsWith('Create a shopping item:')) {
@@ -457,7 +459,7 @@ export class ActionExecutor {
     } else if (trimmed.startsWith('Delete all items') || trimmed.startsWith('Delete items: all')) {
       action = 'delete';
       resourceType = 'shopping';
-      (parsed as ParsedAction).deleteAllItems = true;
+      deleteAllItems = true;
     } else if (trimmed.startsWith('Delete a shopping item:') || trimmed.startsWith('Delete shopping items:') || trimmed.startsWith('Delete shopping item:') || trimmed.startsWith('Delete items:')) {
       action = 'delete';
       resourceType = 'shopping';
@@ -483,15 +485,9 @@ export class ActionExecutor {
         
         if (numbers.length > 0) {
           const folderMatch = afterPrefix.match(/\s*-\s*on folder:\s*(.+)$/i);
-          const parsed: ParsedAction = {
-            action: 'delete',
-            resourceType: 'shopping',
-            itemNumbers: numbers,
-            folderRoute: folderMatch ? folderMatch[1].trim() : undefined,
-            missingFields: [],
-          };
-          logger.info({ parsed }, 'Returning parsed shopping item deletion with numbers');
-          return parsed;
+          itemNumbers = numbers;
+          folderRoute = folderMatch ? folderMatch[1].trim() : undefined;
+          logger.info({ itemNumbers, folderRoute }, 'Parsed shopping item deletion with numbers');
         }
       }
       
@@ -1549,6 +1545,8 @@ export class ActionExecutor {
       friendAddressType,
       ...(isFileFolder ? { isFileFolder: true } : {}),
       ...(isShoppingListFolder ? { isShoppingListFolder: true } : {}),
+      ...(itemNumbers ? { itemNumbers } : {}),
+      ...(deleteAllItems ? { deleteAllItems: true } : {}),
     };
   }
 
