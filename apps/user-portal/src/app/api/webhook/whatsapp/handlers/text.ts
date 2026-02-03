@@ -1009,6 +1009,28 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Delete all lists" / "Delete all items" - intercept to ensure correct routing.
+    if (originalUserText) {
+      const delAllListsMatch = /^delete\s+all\s+lists\.?$/i.test(originalUserText.trim());
+      const delAllItemsMatch = /^delete\s+all\s+items\.?$/i.test(originalUserText.trim());
+      if (delAllListsMatch || delAllItemsMatch) {
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const parsed = delAllListsMatch
+          ? executor.parseAction('Delete all list folders')
+          : executor.parseAction('Delete all items');
+        if (parsed && parsed.action === 'delete') {
+          const tz = userTimezone || 'Africa/Johannesburg';
+          const result = await executor.executeAction(parsed, tz);
+          if (result.message.trim().length > 0) {
+            await whatsappService.sendTextMessage(recipient, result.message);
+            logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+            logger.info({ userId, originalUserText, type: delAllListsMatch ? 'lists' : 'items' }, 'Delete-all override');
+            return;
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Create a list called X" - always create list folder, never file folder.
     // The AI sometimes maps "create a list" to "Create a file folder" (document). Intercept for any titleType.
     if (originalUserText) {
