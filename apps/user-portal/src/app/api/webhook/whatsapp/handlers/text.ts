@@ -1028,6 +1028,31 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Delete X list" / "Remove X list" - intercept to ensure correct routing.
+    if (originalUserText) {
+      const delListMatch = originalUserText.trim().match(
+        /^(?:delete|remove)\s+(?:the\s+)?(.+?)\s+list\.?$/i
+      );
+      if (delListMatch && delListMatch[1]) {
+        const listName = delListMatch[1].trim();
+        if (listName.length > 0 && !/^all\s*$/i.test(listName)) {
+          const folderRoute = `${listName} list`;
+          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+          const parsed = executor.parseAction(`Delete a list folder: ${folderRoute}`);
+          if (parsed && parsed.action === 'delete' && parsed.isShoppingListFolder) {
+            const tz = userTimezone || 'Africa/Johannesburg';
+            const result = await executor.executeAction(parsed, tz);
+            if (result.message.trim().length > 0) {
+              await whatsappService.sendTextMessage(recipient, result.message);
+              logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+              logger.info({ userId, listName: folderRoute, originalUserText }, 'Delete-X-list override');
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Delete all lists" / "Delete all items" - intercept to ensure correct routing.
     if (originalUserText) {
       const delAllListsMatch = /^delete\s+all\s+lists\.?$/i.test(originalUserText.trim());

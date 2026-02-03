@@ -835,6 +835,7 @@ export function buildMergedWhatsappPrompt(
     '    • ⚠️ CRITICAL: "create a list called X" / "make a list called X" = Create a list folder: X. NEVER Create a file folder!',
     '    • "rename groceries to food" → Edit a list folder: Groceries - to: Food',
     '    • "Change Home List to primary" / "Change Homt List to primary" / "Make Groceries primary" → Set primary list: Home List (or Homt List, or Groceries)',
+    '    • ⚠️ CRITICAL: "delete X list" / "remove X list" (e.g. "delete School list", "remove groceries list") → Delete a list folder: X list',
     '    • "delete groceries folder" → Delete a list folder: Groceries',
     '    • "delete all lists" / "remove all lists" / "clear all lists" → Delete all list folders',
     '    • "delete all items" / "remove all items" / "clear all items" → Delete all items',
