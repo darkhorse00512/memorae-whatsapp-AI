@@ -242,23 +242,24 @@ export default function AnalyticsPage() {
   const hasError = overviewError || statsError;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+        <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">WhatsApp Analytics</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Monitor messaging costs, trends, and user activity
+          <p className="text-sm text-muted-foreground">
+            Monitor messaging costs, trends, and user activity across your platform
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button
             onClick={handleRefreshAll}
             variant="outline"
             size="sm"
             disabled={isLoading}
+            className="gap-2"
           >
-            <RefreshCw className={cn("h-4 w-4 mr-2", isLoading && "animate-spin")} />
+            <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
             Refresh All
           </Button>
           <Button 
@@ -266,8 +267,9 @@ export default function AnalyticsPage() {
             variant="outline"
             size="sm"
             disabled={isLoading}
+            className="gap-2"
           >
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4" />
             Export Data
           </Button>
         </div>
@@ -275,12 +277,12 @@ export default function AnalyticsPage() {
 
       {/* Error State */}
       {hasError && (
-        <Card className="border-destructive">
+        <Card className="border-destructive/50 bg-destructive/5">
           <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
-              <div>
-                <p className="font-medium">Failed to load analytics data</p>
+            <div className="flex items-start gap-4">
+              <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="space-y-1">
+                <p className="font-semibold text-destructive">Failed to load analytics data</p>
                 <p className="text-sm text-muted-foreground">
                   Please try refreshing the page or contact support if the issue persists.
                 </p>
@@ -291,34 +293,34 @@ export default function AnalyticsPage() {
       )}
 
       {/* Date Range Filter */}
-      <Card>
-        <CardHeader>
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Filter className="h-5 w-5" />
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Filter className="h-5 w-5 text-primary" />
                 Date Range Filter
               </CardTitle>
-              <CardDescription className="mt-1">
-                Filter analytics data by date range
+              <CardDescription>
+                Filter analytics data by date range to analyze specific time periods
               </CardDescription>
             </div>
             {queryDateRange && (
-              <Badge variant="secondary" className="gap-1">
-                <Calendar className="h-3 w-3" />
+              <Badge variant="secondary" className="gap-1.5 px-3 py-1.5">
+                <Calendar className="h-3.5 w-3.5" />
                 Filter Active
               </Badge>
             )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           {/* Preset Buttons */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             <Button
               variant="outline"
               size="sm"
               onClick={() => applyPresetRange("today")}
-              className="text-xs"
+              className="h-9 px-4"
             >
               Today
             </Button>
@@ -326,7 +328,7 @@ export default function AnalyticsPage() {
               variant="outline"
               size="sm"
               onClick={() => applyPresetRange("last7")}
-              className="text-xs"
+              className="h-9 px-4"
             >
               Last 7 Days
             </Button>
@@ -334,7 +336,7 @@ export default function AnalyticsPage() {
               variant="outline"
               size="sm"
               onClick={() => applyPresetRange("last30")}
-              className="text-xs"
+              className="h-9 px-4"
             >
               Last 30 Days
             </Button>
@@ -342,7 +344,7 @@ export default function AnalyticsPage() {
               variant="outline"
               size="sm"
               onClick={() => applyPresetRange("thisMonth")}
-              className="text-xs"
+              className="h-9 px-4"
             >
               This Month
             </Button>
@@ -350,34 +352,34 @@ export default function AnalyticsPage() {
               variant="outline"
               size="sm"
               onClick={() => applyPresetRange("lastMonth")}
-              className="text-xs"
+              className="h-9 px-4"
             >
               Last Month
             </Button>
           </div>
 
           {/* Custom Date Range */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 pt-2 border-t">
-            <div className="flex-1">
-              <label className="text-sm font-medium mb-1.5 block">From Date</label>
+          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 pt-4 border-t">
+            <div className="flex-1 space-y-2">
+              <label className="text-sm font-semibold">From Date</label>
               <Input
                 type="date"
                 value={dateRange.from}
                 onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
-                className={cn(dateRangeError && "border-destructive")}
+                className={cn("h-10", dateRangeError && "border-destructive")}
               />
             </div>
-            <div className="flex-1">
-              <label className="text-sm font-medium mb-1.5 block">To Date</label>
+            <div className="flex-1 space-y-2">
+              <label className="text-sm font-semibold">To Date</label>
               <Input
                 type="date"
                 value={dateRange.to}
                 onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
                 min={dateRange.from || undefined}
-                className={cn(dateRangeError && "border-destructive")}
+                className={cn("h-10", dateRangeError && "border-destructive")}
               />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex items-end">
               {(dateRange.from || dateRange.to) && (
                 <Button
                   onClick={() => {
@@ -386,8 +388,9 @@ export default function AnalyticsPage() {
                   }}
                   variant="outline"
                   size="sm"
+                  className="h-10 gap-2"
                 >
-                  <X className="h-4 w-4 mr-1" />
+                  <X className="h-4 w-4" />
                   Clear
                 </Button>
               )}
@@ -396,21 +399,21 @@ export default function AnalyticsPage() {
 
           {/* Error Message */}
           {dateRangeError && (
-            <div className="flex items-center gap-2 text-sm text-destructive">
-              <AlertCircle className="h-4 w-4" />
+            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-md border border-destructive/20">
+              <AlertCircle className="h-4 w-4 flex-shrink-0" />
               <span>{dateRangeError}</span>
             </div>
           )}
 
           {/* Status Message */}
           {!dateRangeError && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
               {queryDateRange ? (
                 <span>
                   Showing data from{" "}
-                  <span className="font-medium">{format(new Date(dateRange.from), "MMM dd, yyyy")}</span>{" "}
+                  <span className="font-semibold text-foreground">{format(new Date(dateRange.from), "MMM dd, yyyy")}</span>{" "}
                   to{" "}
-                  <span className="font-medium">{format(new Date(dateRange.to), "MMM dd, yyyy")}</span>
+                  <span className="font-semibold text-foreground">{format(new Date(dateRange.to), "MMM dd, yyyy")}</span>
                 </span>
               ) : (
                 <span>Showing all available data (no date filter applied)</span>
@@ -422,10 +425,10 @@ export default function AnalyticsPage() {
 
       {/* Overview Cards */}
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader className="space-y-0 pb-2">
+            <Card key={i} className="animate-pulse border shadow-sm">
+              <CardHeader className="space-y-0 pb-3">
                 <div className="h-4 bg-muted rounded w-3/4"></div>
               </CardHeader>
               <CardContent>
@@ -436,23 +439,25 @@ export default function AnalyticsPage() {
           ))}
         </div>
       ) : stats ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Messages</CardTitle>
-              <MessageSquare className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-semibold">Total Messages</CardTitle>
+              <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <MessageSquare className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.totalOutgoingMessages.toLocaleString()}</div>
+              <div className="text-3xl font-bold mb-2">{stats.totalOutgoingMessages.toLocaleString()}</div>
               <p className="text-xs text-muted-foreground">
                 {stats.growth.messageGrowthPercent >= 0 ? (
-                  <span className="text-green-600 flex items-center">
-                    <TrendingUp className="h-3 w-3 mr-1" />
+                  <span className="text-green-600 dark:text-green-500 flex items-center gap-1">
+                    <TrendingUp className="h-3.5 w-3.5" />
                     +{stats.growth.messageGrowthPercent.toFixed(1)}% from last month
                   </span>
                 ) : (
-                  <span className="text-red-600 flex items-center">
-                    <TrendingDown className="h-3 w-3 mr-1" />
+                  <span className="text-red-600 dark:text-red-500 flex items-center gap-1">
+                    <TrendingDown className="h-3.5 w-3.5" />
                     {stats.growth.messageGrowthPercent.toFixed(1)}% from last month
                   </span>
                 )}
@@ -460,35 +465,39 @@ export default function AnalyticsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Cost (ZAR)</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <Card className="border shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-semibold">Total Cost (ZAR)</CardTitle>
+              <div className="h-10 w-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                <DollarSign className="h-5 w-5 text-green-600 dark:text-green-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(stats.totalCostCents)}</div>
+              <div className="text-3xl font-bold mb-2">{formatCurrency(stats.totalCostCents)}</div>
               <p className="text-xs text-muted-foreground">
                 {formatUsdCurrency(stats.totalCostCents)} USD
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">This Month</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Card className="border shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-semibold">This Month</CardTitle>
+              <div className="h-10 w-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                <Calendar className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(stats.currentMonthCostCents)}</div>
+              <div className="text-3xl font-bold mb-2">{formatCurrency(stats.currentMonthCostCents)}</div>
               <p className="text-xs text-muted-foreground">
                 {stats.growth.costGrowthPercent >= 0 ? (
-                  <span className="text-green-600 flex items-center">
-                    <TrendingUp className="h-3 w-3 mr-1" />
+                  <span className="text-green-600 dark:text-green-500 flex items-center gap-1">
+                    <TrendingUp className="h-3.5 w-3.5" />
                     +{stats.growth.costGrowthPercent.toFixed(1)}% from last month
                   </span>
                 ) : (
-                  <span className="text-red-600 flex items-center">
-                    <TrendingDown className="h-3 w-3 mr-1" />
+                  <span className="text-red-600 dark:text-red-500 flex items-center gap-1">
+                    <TrendingDown className="h-3.5 w-3.5" />
                     {stats.growth.costGrowthPercent.toFixed(1)}% from last month
                   </span>
                 )}
@@ -496,13 +505,15 @@ export default function AnalyticsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Daily Cost</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <Card className="border shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-semibold">Avg Daily Cost</CardTitle>
+              <div className="h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(stats.avgDailyCostCents)}</div>
+              <div className="text-3xl font-bold mb-2">{formatCurrency(stats.avgDailyCostCents)}</div>
               <p className="text-xs text-muted-foreground">
                 Last 7 days average
               </p>
@@ -513,30 +524,41 @@ export default function AnalyticsPage() {
 
       {/* Main Analytics Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="trends">Cost Trends</TabsTrigger>
-          <TabsTrigger value="users">User Breakdown</TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between">
+          <TabsList className="grid w-full max-w-md grid-cols-3">
+            <TabsTrigger value="overview" className="gap-2">
+              <MessageSquare className="h-4 w-4" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="trends" className="gap-2">
+              <TrendingUp className="h-4 w-4" />
+              Cost Trends
+            </TabsTrigger>
+            <TabsTrigger value="users" className="gap-2">
+              <Users className="h-4 w-4" />
+              User Breakdown
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="space-y-6 mt-6">
           {overviewLoading ? (
-            <Card>
+            <Card className="border shadow-sm">
               <CardContent className="p-12">
                 <div className="flex flex-col items-center justify-center gap-4">
                   <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">Loading overview data...</p>
+                  <p className="text-sm font-medium text-muted-foreground">Loading overview data...</p>
                 </div>
               </CardContent>
             </Card>
           ) : overviewError ? (
-            <Card className="border-destructive">
+            <Card className="border-destructive/50 bg-destructive/5 shadow-sm">
               <CardContent className="p-12">
                 <div className="flex flex-col items-center justify-center gap-4">
                   <AlertCircle className="h-8 w-8 text-destructive" />
-                  <p className="text-sm text-destructive">Failed to load overview data</p>
-                  <Button variant="outline" size="sm" onClick={() => refetchOverview()}>
-                    <RefreshCw className="h-4 w-4 mr-2" />
+                  <p className="text-sm font-semibold text-destructive">Failed to load overview data</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchOverview()} className="gap-2">
+                    <RefreshCw className="h-4 w-4" />
                     Retry
                   </Button>
                 </div>
@@ -547,18 +569,18 @@ export default function AnalyticsPage() {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="trends" className="space-y-6">
-          <Card>
-            <CardHeader>
+        <TabsContent value="trends" className="space-y-6 mt-6">
+          <Card className="border shadow-sm">
+            <CardHeader className="pb-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <CardTitle>Cost Trends</CardTitle>
-                  <CardDescription className="mt-1">
+                <div className="space-y-1">
+                  <CardTitle className="text-lg">Cost Trends</CardTitle>
+                  <CardDescription>
                     Analyze messaging costs and volume over time
                   </CardDescription>
                 </div>
                 <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger className="w-[180px] h-10">
                     <SelectValue placeholder="Select period" />
                   </SelectTrigger>
                   <SelectContent>
@@ -572,13 +594,13 @@ export default function AnalyticsPage() {
             </CardHeader>
           </Card>
           {trendsError ? (
-            <Card className="border-destructive">
+            <Card className="border-destructive/50 bg-destructive/5 shadow-sm">
               <CardContent className="p-12">
                 <div className="flex flex-col items-center justify-center gap-4">
                   <AlertCircle className="h-8 w-8 text-destructive" />
-                  <p className="text-sm text-destructive">Failed to load trends data</p>
-                  <Button variant="outline" size="sm" onClick={() => refetchTrends()}>
-                    <RefreshCw className="h-4 w-4 mr-2" />
+                  <p className="text-sm font-semibold text-destructive">Failed to load trends data</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchTrends()} className="gap-2">
+                    <RefreshCw className="h-4 w-4" />
                     Retry
                   </Button>
                 </div>
@@ -589,7 +611,7 @@ export default function AnalyticsPage() {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="users" className="space-y-6">
+        <TabsContent value="users" className="space-y-6 mt-6">
           <UserCostBreakdown dateRange={queryDateRange} />
         </TabsContent>
       </Tabs>

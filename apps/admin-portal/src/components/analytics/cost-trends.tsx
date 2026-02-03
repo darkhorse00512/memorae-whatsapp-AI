@@ -32,10 +32,11 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
   if (loading) {
     return (
       <div className="space-y-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex justify-center items-center h-64">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <Card className="border shadow-sm">
+          <CardContent className="p-12">
+            <div className="flex flex-col justify-center items-center h-64 gap-4">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+              <p className="text-sm font-medium text-muted-foreground">Loading trend data...</p>
             </div>
           </CardContent>
         </Card>
@@ -46,11 +47,16 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
   if (!data || data.length === 0) {
     return (
       <div className="space-y-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col items-center justify-center h-64 space-y-2">
-              <BarChart3 className="h-12 w-12 text-muted-foreground" />
-              <p className="text-muted-foreground">No cost trend data available</p>
+        <Card className="border shadow-sm">
+          <CardContent className="p-12">
+            <div className="flex flex-col items-center justify-center h-64 space-y-4">
+              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+                <BarChart3 className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <div className="text-center space-y-1">
+                <p className="font-semibold text-foreground">No cost trend data available</p>
+                <p className="text-sm text-muted-foreground">Try adjusting your date range or filters</p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -84,15 +90,20 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-background border rounded-lg p-3 shadow-lg">
-          <p className="font-medium">{data.fullDate}</p>
-          <div className="space-y-1 text-sm">
-            <p className="text-blue-600">
-              Messages: {data.messageCount}
-            </p>
-            <p className="text-green-600">
-              Cost: R{data.costZar.toFixed(2)} (${data.costUsd.toFixed(4)})
-            </p>
+        <div className="bg-background border rounded-lg p-4 shadow-lg">
+          <p className="font-semibold mb-3">{data.fullDate}</p>
+          <div className="space-y-2 text-sm">
+            <div className="flex items-center gap-2">
+              <div className="h-3 w-3 rounded-full bg-blue-600"></div>
+              <span className="font-medium">Messages:</span>
+              <span className="font-bold">{data.messageCount.toLocaleString()}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-3 w-3 rounded-full bg-green-600"></div>
+              <span className="font-medium">Cost:</span>
+              <span className="font-bold">R{data.costZar.toFixed(2)}</span>
+              <span className="text-muted-foreground">(${data.costUsd.toFixed(4)})</span>
+            </div>
           </div>
         </div>
       );
@@ -101,54 +112,64 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Trend Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Period Total</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+      <div className="grid gap-6 md:grid-cols-4">
+        <Card className="border shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold">Period Total</CardTitle>
+            <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+              <Activity className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalMessages.toLocaleString()}</div>
+            <div className="text-3xl font-bold mb-2">{totalMessages.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">messages sent</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Period Cost</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+        <Card className="border shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold">Period Cost</CardTitle>
+            <div className="h-10 w-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+              <Activity className="h-5 w-5 text-green-600 dark:text-green-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">R{((totalCostCents / 100) * 18.5).toFixed(2)}</div>
+            <div className="text-3xl font-bold mb-2">R{((totalCostCents / 100) * 18.5).toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">${(totalCostCents / 100).toFixed(4)} USD</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Daily Average</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
+        <Card className="border shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold">Daily Average</CardTitle>
+            <div className="h-10 w-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+              <Activity className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgDailyMessages.toFixed(1)}</div>
+            <div className="text-3xl font-bold mb-2">{avgDailyMessages.toFixed(1)}</div>
             <p className="text-xs text-muted-foreground">messages per day</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Trend</CardTitle>
+        <Card className="border shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold">Trend</CardTitle>
             {trendDirection === 'up' ? (
-              <TrendingUp className="h-4 w-4 text-green-600" />
+              <div className="h-10 w-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-400" />
+              </div>
             ) : (
-              <TrendingDown className="h-4 w-4 text-red-600" />
+              <div className="h-10 w-10 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                <TrendingDown className="h-5 w-5 text-red-600 dark:text-red-400" />
+              </div>
             )}
           </CardHeader>
           <CardContent>
-            <div className="flex items-center space-x-2">
-              <Badge variant={trendDirection === 'up' ? "default" : "destructive"}>
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant={trendDirection === 'up' ? "default" : "destructive"} className="px-2.5 py-0.5">
                 {trendDirection === 'up' ? '+' : ''}{trendPercentage.toFixed(1)}%
               </Badge>
             </div>
@@ -158,18 +179,18 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
       </div>
 
       {/* Message Count Trend Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <BarChart3 className="h-5 w-5" />
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <BarChart3 className="h-5 w-5 text-primary" />
             <span>Daily Message Volume</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="mt-1">
             Number of outgoing WhatsApp messages sent per day
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-80">
+          <div className="h-96">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -191,18 +212,18 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
       </Card>
 
       {/* Cost Trend Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <TrendingUp className="h-5 w-5" />
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <TrendingUp className="h-5 w-5 text-primary" />
             <span>Daily Cost Trend</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="mt-1">
             WhatsApp messaging costs in ZAR over time
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-80">
+          <div className="h-96">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -231,18 +252,18 @@ export function CostTrends({ data, loading }: CostTrendsProps) {
       </Card>
 
       {/* Combined Messages & Cost Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Activity className="h-5 w-5" />
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Activity className="h-5 w-5 text-primary" />
             <span>Messages vs Cost Correlation</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="mt-1">
             Daily message volume and corresponding costs
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-80">
+          <div className="h-96">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
