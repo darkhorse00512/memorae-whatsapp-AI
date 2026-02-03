@@ -3066,7 +3066,7 @@ export class ActionExecutor {
       return {
         success: true,
         message: newStatus === 'completed' 
-          ? `✅ *Item Purchased:*\n${item.name}`
+          ? `✅ *Item Completed:*\n${item.name}`
           : `📝 *Item Reopened:*\n${item.name}`,
       };
     } catch (error) {

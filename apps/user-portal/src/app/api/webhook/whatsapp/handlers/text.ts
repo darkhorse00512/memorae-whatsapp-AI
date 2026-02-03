@@ -2237,7 +2237,7 @@ async function processAIResponse(
             }
           }
           // Check for shopping item completion/reopen (purchased / reopened)
-          else if (result.includes('Item Purchased')) {
+          else if (result.includes('Item Completed')) {
             const lines = result.split('\n');
             const nameLine = lines[1]?.trim();
             if (nameLine) {
@@ -2316,7 +2316,7 @@ async function processAIResponse(
             : purchasedItems.length === 2
             ? `${purchasedItems[0]} and ${purchasedItems[1]}`
             : `${purchasedItems.slice(0, -1).join(', ')} and ${purchasedItems[purchasedItems.length - 1]}`;
-          messageParts.push(`✅ *Items Purchased:*\n${itemsText}`);
+          messageParts.push(`✅ *Items Completed:*\n${itemsText}`);
         }
 
         // Format reopened items
@@ -2479,7 +2479,7 @@ async function processAIResponse(
             }
           } 
           // Check for shopping item completion / reopen
-          else if (result.includes('Item Purchased')) {
+          else if (result.includes('Item Completed')) {
             const lines = result.split('\n');
             const nameLine = lines[1]?.trim();
             if (nameLine) {
@@ -2557,7 +2557,7 @@ async function processAIResponse(
             : purchasedItems.length === 2
             ? `${purchasedItems[0]} and ${purchasedItems[1]}`
             : `${purchasedItems.slice(0, -1).join(', ')} and ${purchasedItems[purchasedItems.length - 1]}`;
-          messageParts.push(`✅ *Items Purchased:*\n${itemsText}`);
+          messageParts.push(`✅ *Items Completed:*\n${itemsText}`);
         }
 
         // Format reopened items
