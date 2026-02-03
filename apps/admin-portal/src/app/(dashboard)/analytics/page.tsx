@@ -292,138 +292,7 @@ export default function AnalyticsPage() {
         </Card>
       )}
 
-      {/* Date Range Filter */}
-      <Card className="border shadow-sm">
-        <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Filter className="h-5 w-5 text-primary" />
-                Date Range Filter
-              </CardTitle>
-              <CardDescription>
-                Filter analytics data by date range to analyze specific time periods
-              </CardDescription>
-            </div>
-            {queryDateRange && (
-              <Badge variant="secondary" className="gap-1.5 px-3 py-1.5">
-                <Calendar className="h-3.5 w-3.5" />
-                Filter Active
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Preset Buttons */}
-          <div className="flex flex-wrap gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => applyPresetRange("today")}
-              className="h-9 px-4"
-            >
-              Today
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => applyPresetRange("last7")}
-              className="h-9 px-4"
-            >
-              Last 7 Days
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => applyPresetRange("last30")}
-              className="h-9 px-4"
-            >
-              Last 30 Days
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => applyPresetRange("thisMonth")}
-              className="h-9 px-4"
-            >
-              This Month
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => applyPresetRange("lastMonth")}
-              className="h-9 px-4"
-            >
-              Last Month
-            </Button>
-          </div>
-
-          {/* Custom Date Range */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 pt-4 border-t">
-            <div className="flex-1 space-y-2">
-              <label className="text-sm font-semibold">From Date</label>
-              <Input
-                type="date"
-                value={dateRange.from}
-                onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
-                className={cn("h-10", dateRangeError && "border-destructive")}
-              />
-            </div>
-            <div className="flex-1 space-y-2">
-              <label className="text-sm font-semibold">To Date</label>
-              <Input
-                type="date"
-                value={dateRange.to}
-                onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
-                min={dateRange.from || undefined}
-                className={cn("h-10", dateRangeError && "border-destructive")}
-              />
-            </div>
-            <div className="flex items-end">
-              {(dateRange.from || dateRange.to) && (
-                <Button
-                  onClick={() => {
-                    setDateRange({ from: "", to: "" });
-                    setDateRangeError(null);
-                  }}
-                  variant="outline"
-                  size="sm"
-                  className="h-10 gap-2"
-                >
-                  <X className="h-4 w-4" />
-                  Clear
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Error Message */}
-          {dateRangeError && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-md border border-destructive/20">
-              <AlertCircle className="h-4 w-4 flex-shrink-0" />
-              <span>{dateRangeError}</span>
-            </div>
-          )}
-
-          {/* Status Message */}
-          {!dateRangeError && (
-            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-              {queryDateRange ? (
-                <span>
-                  Showing data from{" "}
-                  <span className="font-semibold text-foreground">{format(new Date(dateRange.from), "MMM dd, yyyy")}</span>{" "}
-                  to{" "}
-                  <span className="font-semibold text-foreground">{format(new Date(dateRange.to), "MMM dd, yyyy")}</span>
-                </span>
-              ) : (
-                <span>Showing all available data (no date filter applied)</span>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Overview Cards */}
+      {/* Overview Cards - Top 4 Cards */}
       {isLoading ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
@@ -521,6 +390,176 @@ export default function AnalyticsPage() {
           </Card>
         </div>
       ) : null}
+
+      {/* Date Range Filter Card with Details */}
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Filter className="h-5 w-5 text-primary" />
+                Date Range Filter
+              </CardTitle>
+              <CardDescription>
+                Filter analytics data by date range to analyze specific time periods
+              </CardDescription>
+            </div>
+            {queryDateRange && (
+              <Badge variant="secondary" className="gap-1.5 px-3 py-1.5">
+                <Calendar className="h-3.5 w-3.5" />
+                Filter Active
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Date Range Filter Section */}
+          <div className="space-y-6 pb-6 border-b">
+            {/* Preset Buttons */}
+            <div className="flex flex-wrap gap-2.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => applyPresetRange("today")}
+                className="h-9 px-4"
+              >
+                Today
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => applyPresetRange("last7")}
+                className="h-9 px-4"
+              >
+                Last 7 Days
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => applyPresetRange("last30")}
+                className="h-9 px-4"
+              >
+                Last 30 Days
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => applyPresetRange("thisMonth")}
+                className="h-9 px-4"
+              >
+                This Month
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => applyPresetRange("lastMonth")}
+                className="h-9 px-4"
+              >
+                Last Month
+              </Button>
+            </div>
+
+            {/* Custom Date Range */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4">
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-semibold">From Date</label>
+                <Input
+                  type="date"
+                  value={dateRange.from}
+                  onChange={(e) => setDateRange({ ...dateRange, from: e.target.value })}
+                  className={cn("h-10", dateRangeError && "border-destructive")}
+                />
+              </div>
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-semibold">To Date</label>
+                <Input
+                  type="date"
+                  value={dateRange.to}
+                  onChange={(e) => setDateRange({ ...dateRange, to: e.target.value })}
+                  min={dateRange.from || undefined}
+                  className={cn("h-10", dateRangeError && "border-destructive")}
+                />
+              </div>
+              <div className="flex items-end">
+                {(dateRange.from || dateRange.to) && (
+                  <Button
+                    onClick={() => {
+                      setDateRange({ from: "", to: "" });
+                      setDateRangeError(null);
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="h-10 gap-2"
+                  >
+                    <X className="h-4 w-4" />
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Error Message */}
+            {dateRangeError && (
+              <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-md border border-destructive/20">
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                <span>{dateRangeError}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Date Range Details Section */}
+          {!dateRangeError && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-primary" />
+                <h3 className="text-lg font-semibold">Date Range Details</h3>
+              </div>
+              
+              {queryDateRange ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div className="p-4 rounded-lg bg-muted/50 border">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">Start Date</div>
+                    <div className="text-lg font-bold">{format(new Date(dateRange.from), "MMM dd, yyyy")}</div>
+                    <div className="text-xs text-muted-foreground mt-1">{format(new Date(dateRange.from), "EEEE")}</div>
+                  </div>
+                  
+                  <div className="p-4 rounded-lg bg-muted/50 border">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">End Date</div>
+                    <div className="text-lg font-bold">{format(new Date(dateRange.to), "MMM dd, yyyy")}</div>
+                    <div className="text-xs text-muted-foreground mt-1">{format(new Date(dateRange.to), "EEEE")}</div>
+                  </div>
+                  
+                  <div className="p-4 rounded-lg bg-muted/50 border">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">Total Days</div>
+                    <div className="text-lg font-bold">
+                      {Math.ceil((new Date(dateRange.to).getTime() - new Date(dateRange.from).getTime()) / (1000 * 60 * 60 * 24)) + 1}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">days included</div>
+                  </div>
+                  
+                  <div className="p-4 rounded-lg bg-muted/50 border">
+                    <div className="text-sm font-medium text-muted-foreground mb-1">Status</div>
+                    <div className="text-lg font-bold text-green-600 dark:text-green-500">Active</div>
+                    <div className="text-xs text-muted-foreground mt-1">Filter applied</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-blue-900 dark:text-blue-100">No Date Filter Applied</p>
+                      <p className="text-sm text-blue-700 dark:text-blue-300">
+                        Showing all available data. Select a date range above to filter the analytics data.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Main Analytics Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
