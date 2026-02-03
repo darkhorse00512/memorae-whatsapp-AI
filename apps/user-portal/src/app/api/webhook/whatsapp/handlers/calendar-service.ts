@@ -3,6 +3,7 @@
 
 import type { Database } from '@imaginecalendar/database/client';
 import { getPrimaryCalendar, updateCalendarTokens, getWhatsAppCalendars, getCalendarsByIds, getCalendarsByProviderCalendarIds, getUserSubscription, getPlanById, getPlanTier, getUserCalendars } from '@imaginecalendar/database/queries';
+import { getPlanLimits } from '@imaginecalendar/database/utils/plan-limits';
 import { createCalendarProvider } from '@imaginecalendar/calendar-integrations/factory';
 import type { Contact, CalendarProvider } from '@imaginecalendar/calendar-integrations/types';
 import type { ICalendarService, CalendarIntent } from '@imaginecalendar/ai-services';
@@ -564,7 +565,7 @@ export class CalendarService implements ICalendarService {
         'Sending event to calendar provider with calendar timezone'
       );
       
-      // Check event limit for free users (max 15 events)
+      // Check event limit based on plan limits from metadata (same logic as web)
       try {
         const subscription = await getUserSubscription(this.db, userId);
         if (subscription?.plan) {
@@ -585,10 +586,12 @@ export class CalendarService implements ICalendarService {
             }
           }
           
-          // Only apply limit to free users - beta, silver/pro, and gold users have unlimited events
-          if (tier === 'free') {
-            const MAX_EVENTS_FREE = 15;
-            
+          // Get plan limits from metadata (same as web)
+          const limits = getPlanLimits(metadata);
+          
+          // Only check limit if maxEvents is not null (unlimited)
+          // If maxEvents is null, user has unlimited events
+          if (limits.maxEvents !== null) {
             // Query all events from all user's calendars to count them
             const userCalendars = await getUserCalendars(this.db, userId);
             const activeCalendars = userCalendars.filter(cal => cal.isActive);
@@ -634,33 +637,35 @@ export class CalendarService implements ICalendarService {
               }
             }
             
-            if (totalEventCount >= MAX_EVENTS_FREE) {
+            // Check against the actual limit from metadata (not hardcoded)
+            if (totalEventCount >= limits.maxEvents) {
               logger.info(
                 {
                   userId,
                   tier,
                   planId: subscription.plan,
                   eventCount: totalEventCount,
-                  limit: MAX_EVENTS_FREE,
+                  limit: limits.maxEvents,
                 },
-                'Event creation blocked - free plan limit reached'
+                'Event creation blocked - plan limit reached'
               );
               
               return {
                 success: false,
                 action: 'CREATE',
-                message: `📅 *Event Limit Reached*\n\nOn the Free plan you can create up to 15 events. Upgrade to Pro to create more events.\n\nUpgrade at: ${process.env.NEXT_PUBLIC_APP_URL || 'https://app.imaginecalendar.com'}/billing`,
+                message: `📅 *Event Limit Reached*\n\nOn the Free plan you can create up to ${limits.maxEvents} events. Upgrade to Pro to create more events.\n\nUpgrade at: ${process.env.NEXT_PUBLIC_APP_URL || 'https://app.imaginecalendar.com'}/billing`,
               };
             }
           } else {
-            // Beta, silver/pro, or gold - unlimited events, no limit check needed
+            // maxEvents is null = unlimited events, no limit check needed
             logger.debug(
               {
                 userId,
                 tier,
                 planId: subscription.plan,
+                maxEvents: limits.maxEvents,
               },
-              'Event creation allowed - user is on paid plan (unlimited events)'
+              'Event creation allowed - user has unlimited events'
             );
           }
         }
