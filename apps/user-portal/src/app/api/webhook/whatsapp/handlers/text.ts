@@ -967,6 +967,31 @@ async function processAIResponse(
     
     const actionTemplate = actionLines.join('\n');
     
+    // CRITICAL: "Show X list" - show items in list X. Must run before AI routing.
+    if (originalUserText) {
+      const showListMatch = originalUserText.match(
+        /^(?:show|list|display)\s+(?:me\s+)?(?:the\s+)?(.+?)\s+list\.?$/i
+      );
+      if (showListMatch && showListMatch[1]) {
+        const listName = (showListMatch[1].trim() + ' list').trim();
+        if (listName.length > 2 && listName.toLowerCase() !== 'all list') {
+          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+          const parsed = executor.parseAction(`List items: ${listName} - status: all`);
+          if (parsed && parsed.action === 'list') {
+            parsed.resourceType = 'shopping';
+            const tz = userTimezone || 'Africa/Johannesburg';
+            const result = await executor.executeAction(parsed, tz);
+            if (result.message.trim().length > 0) {
+              await whatsappService.sendTextMessage(recipient, result.message);
+              logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+              logger.info({ userId, listName, originalUserText }, 'Show-X-list: ran as List items');
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show all items" / "list all items" - list items, NOT files. AI sometimes routes to List files.
     if (originalUserText && /^(?:show|list|display)\s+(?:me\s+)?(?:all\s+)?items\.?$/i.test(originalUserText.trim())) {
       const executor = new ActionExecutor(db, userId, whatsappService, recipient);
