@@ -5539,22 +5539,76 @@ async function handleSingleEventOperation(
     // Only send text message if responseMessage is not empty
     // (CREATE, UPDATE, DELETE operations send their own messages with buttons)
     if (responseMessage.trim().length > 0) {
-      await whatsappService.sendTextMessage(recipient, responseMessage);
-
-      // Log outgoing message
-      try {
-        const whatsappNumber = await getVerifiedWhatsappNumberByPhone(db, recipient);
-        if (whatsappNumber) {
-          await logOutgoingWhatsAppMessage(db, {
-            whatsappNumberId: whatsappNumber.id,
-            userId,
-            messageType: 'text',
-            messageContent: responseMessage,
-            isFreeMessage: true,
+      // Check if this is an event limit message and send button instead
+      if (responseMessage.includes('Event Limit Reached') && responseMessage.includes('Upgrade at:')) {
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dashboard.crackon.ai';
+        const billingUrl = `${appUrl}/billing`;
+        
+        // Extract the message text without the URL
+        const messageText = responseMessage.replace(/\n\nUpgrade at:.*$/s, '').trim();
+        
+        try {
+          await whatsappService.sendCTAButtonMessage(recipient, {
+            bodyText: messageText,
+            buttonText: 'Upgrade Now',
+            buttonUrl: billingUrl,
           });
+          
+          // Log button message
+          try {
+            const whatsappNumber = await getVerifiedWhatsappNumberByPhone(db, recipient);
+            if (whatsappNumber) {
+              await logOutgoingWhatsAppMessage(db, {
+                whatsappNumberId: whatsappNumber.id,
+                userId,
+                messageType: 'interactive',
+                messageContent: `${messageText}\n[Button: Upgrade Now]`,
+                isFreeMessage: true,
+              });
+            }
+          } catch (logError) {
+            logger.warn({ error: logError, userId }, 'Failed to log event limit button message');
+          }
+        } catch (buttonError) {
+          logger.warn({ error: buttonError, userId }, 'Failed to send event limit button message, falling back to text');
+          // Fallback to text message if button fails
+          await whatsappService.sendTextMessage(recipient, responseMessage);
+          
+          // Log fallback text message
+          try {
+            const whatsappNumber = await getVerifiedWhatsappNumberByPhone(db, recipient);
+            if (whatsappNumber) {
+              await logOutgoingWhatsAppMessage(db, {
+                whatsappNumberId: whatsappNumber.id,
+                userId,
+                messageType: 'text',
+                messageContent: responseMessage,
+                isFreeMessage: true,
+              });
+            }
+          } catch (logError) {
+            logger.warn({ error: logError, userId }, 'Failed to log fallback text message');
+          }
         }
-      } catch (error) {
-        logger.warn({ error, userId }, 'Failed to log outgoing message');
+      } else {
+        // Regular text message
+        await whatsappService.sendTextMessage(recipient, responseMessage);
+
+        // Log outgoing message
+        try {
+          const whatsappNumber = await getVerifiedWhatsappNumberByPhone(db, recipient);
+          if (whatsappNumber) {
+            await logOutgoingWhatsAppMessage(db, {
+              whatsappNumberId: whatsappNumber.id,
+              userId,
+              messageType: 'text',
+              messageContent: responseMessage,
+              isFreeMessage: true,
+            });
+          }
+        } catch (error) {
+          logger.warn({ error, userId }, 'Failed to log outgoing message');
+        }
       }
     } else {
       // For CREATE/UPDATE/DELETE, log that messages were sent via buttons

@@ -570,8 +570,22 @@ export class CalendarService implements ICalendarService {
         if (subscription?.plan) {
           const plan = await getPlanById(this.db, subscription.plan);
           const metadata = (plan?.metadata as Record<string, unknown> | null) || null;
-          const tier = getPlanTier(metadata);
           
+          // Get tier from metadata, but fallback to plan ID if metadata doesn't have tier
+          let tier = getPlanTier(metadata);
+          // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+          if (tier === 'free' && subscription.plan) {
+            const planId = subscription.plan;
+            if (planId === 'beta') {
+              tier = 'beta';
+            } else if (planId.startsWith('silver')) {
+              tier = 'silver';
+            } else if (planId.startsWith('gold')) {
+              tier = 'gold';
+            }
+          }
+          
+          // Only apply limit to free users - beta, silver/pro, and gold users have unlimited events
           if (tier === 'free') {
             const MAX_EVENTS_FREE = 15;
             
@@ -625,6 +639,7 @@ export class CalendarService implements ICalendarService {
                 {
                   userId,
                   tier,
+                  planId: subscription.plan,
                   eventCount: totalEventCount,
                   limit: MAX_EVENTS_FREE,
                 },
@@ -637,6 +652,16 @@ export class CalendarService implements ICalendarService {
                 message: `📅 *Event Limit Reached*\n\nOn the Free plan you can create up to 15 events. Upgrade to Pro to create more events.\n\nUpgrade at: ${process.env.NEXT_PUBLIC_APP_URL || 'https://app.imaginecalendar.com'}/billing`,
               };
             }
+          } else {
+            // Beta, silver/pro, or gold - unlimited events, no limit check needed
+            logger.debug(
+              {
+                userId,
+                tier,
+                planId: subscription.plan,
+              },
+              'Event creation allowed - user is on paid plan (unlimited events)'
+            );
           }
         }
       } catch (error) {
