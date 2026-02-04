@@ -13,7 +13,7 @@ export const updateUserSchema = z.object({
   phone: z.string().optional(),
   phoneVerified: z.boolean().optional(),
   company: z.string().optional(),
-  avatarUrl: z.string().url().optional(),
+  avatarUrl: z.union([z.string().url(), z.null()]).optional(),
   timezone: z.string().optional(),
   utcOffset: z.string().optional(),
   setupStep: z.number().int().min(1).max(4).optional(), // 1 = WhatsApp setup, 2 = Calendar setup, 3 = Billing setup, 4 = Complete

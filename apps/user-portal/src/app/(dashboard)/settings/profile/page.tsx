@@ -35,15 +35,18 @@ const profileSchema = z.object({
   phone: z.string().min(10, "Valid phone number required"),
   country: z.string().optional(),
   ageGroup: z.enum(["18-25", "26-35", "36-45", "46 and over"]),
-  gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
+  gender: z.preprocess(
+    (val) => {
+      // Convert empty string to undefined before validation
+      if (val === "" || val === null) return undefined;
+      return val;
+    },
+    z.enum(["male", "female", "other", "prefer_not_to_say"]).optional()
+  ),
   birthday: z.date().optional(),
   timezone: z.string().min(1, "Timezone is required"),
   utcOffset: z.string().min(1, "UTC offset is required"),
-  avatarUrl: z.union([
-    z.string().url(),
-    z.literal(""),
-    z.undefined(),
-  ]).optional(),
+  avatarUrl: z.string().optional(),
 });
 
 export default function ProfilePage() {
@@ -88,7 +91,7 @@ export default function ProfilePage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting: isFormSubmitting },
     reset,
     setValue,
     watch,
@@ -174,9 +177,21 @@ export default function ProfilePage() {
 
       reset(formData, { keepDefaultValues: false });
       
-      // Set avatar preview if user has an avatar
-      if (user.avatarUrl) {
+      // Set avatar preview based on user's avatar URL
+      // Only show preview if avatarUrl exists and is not null/empty
+      if (user.avatarUrl && user.avatarUrl !== null && user.avatarUrl.trim() !== "") {
         setAvatarPreview(user.avatarUrl);
+      } else {
+        // avatarUrl is null or empty - show initials
+        setAvatarPreview(null);
+      }
+      
+      // Also sync with form value
+      const currentAvatarUrl = watch("avatarUrl");
+      if (currentAvatarUrl && currentAvatarUrl.trim() !== "") {
+        setAvatarPreview(currentAvatarUrl);
+      } else if (!user.avatarUrl || user.avatarUrl.trim() === "") {
+        setAvatarPreview(null);
       }
 
       // If timezone is set but utcOffset is missing, fetch it
@@ -198,12 +213,56 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // Sync avatar preview when user data changes (after mutation completes)
+  // This ensures the preview is always in sync with the database
+  useEffect(() => {
+    if (user) {
+      // Only show preview if avatarUrl exists and is not null/empty
+      if (user.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "") {
+        // Only update if different to avoid unnecessary re-renders
+        setAvatarPreview((prev) => {
+          if (prev !== user.avatarUrl) {
+            return user.avatarUrl;
+          }
+          return prev;
+        });
+      } else {
+        // avatarUrl is null or empty - show initials
+        setAvatarPreview((prev) => {
+          if (prev !== null) {
+            return null;
+          }
+          return prev;
+        });
+      }
+    }
+  }, [user?.avatarUrl]);
+
   // Update mutation
   const updateProfileMutation = useMutation(
     trpc.user.update.mutationOptions({
-      onSuccess: async (_, variables) => {
+      onSuccess: async (updatedUser, variables) => {
         const phoneChanged = variables.phone !== originalPhone;
+        
+        // Update avatar preview immediately based on what was sent
+        // If avatarUrl is in variables, use it (null means removed)
+        if ('avatarUrl' in variables) {
+          if (variables.avatarUrl && variables.avatarUrl !== null && typeof variables.avatarUrl === 'string' && variables.avatarUrl.trim() !== "") {
+            // Set preview to the Cloudflare URL immediately
+            setAvatarPreview(variables.avatarUrl);
+          } else {
+            // avatarUrl was explicitly set to null, meaning removed - show initials
+            setAvatarPreview(null);
+          }
+        }
+        
+        // Invalidate and refetch queries to ensure we have the latest data
         await queryClient.invalidateQueries({
+          queryKey: trpc.user.me.queryKey(),
+        });
+        
+        // Refetch user data to ensure avatarUrl is updated everywhere
+        await queryClient.refetchQueries({
           queryKey: trpc.user.me.queryKey(),
         });
         if (variables.phone) {
@@ -285,7 +344,10 @@ export default function ProfilePage() {
       const uploadResult = await uploadToCloudflare(file, user?.id || "");
       
       if (uploadResult.success && uploadResult.url) {
+        // Update form value with Cloudflare URL
         setValue("avatarUrl", uploadResult.url, { shouldValidate: true, shouldDirty: true });
+        // Update preview to use Cloudflare URL (not FileReader data URL)
+        setAvatarPreview(uploadResult.url);
         toast({
           title: "Avatar uploaded",
           description: "Your profile image has been uploaded successfully.",
@@ -301,7 +363,8 @@ export default function ProfilePage() {
         description: error instanceof Error ? error.message : "Failed to upload avatar. Please try again.",
         variant: "destructive",
       });
-      setAvatarPreview(user?.avatarUrl || null);
+      // Revert to previous avatar or null
+      setAvatarPreview(user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "" ? user.avatarUrl : null);
       setSelectedAvatarFile(null);
     } finally {
       setIsUploadingAvatar(false);
@@ -312,20 +375,54 @@ export default function ProfilePage() {
   const handleRemoveAvatar = () => {
     setAvatarPreview(null);
     setSelectedAvatarFile(null);
+    // Set to empty string - will be converted to null in mutation
     setValue("avatarUrl", "", { shouldValidate: true, shouldDirty: true });
+    // Also clear the file input
+    const fileInput = document.getElementById("avatar-upload") as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = "";
+    }
+    toast({
+      title: "Avatar removed",
+      description: "Your profile picture will be removed when you save changes.",
+      variant: "default",
+    });
   };
 
   // Get user initials for avatar fallback
+  // Use first letter of firstName + first letter of lastName
   const getInitials = () => {
     if (!user) return "U";
-    const name = user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.firstName || user.name || user.email || "User";
-    const parts = name.split(" ");
-    if (parts.length >= 2 && parts[0] && parts[1]) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    
+    // Use firstName and lastName directly
+    if (user.firstName && user.lastName) {
+      const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+      const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+      if (firstInitial && lastInitial) {
+        return `${firstInitial}${lastInitial}`;
+      }
     }
-    return name.substring(0, 2).toUpperCase();
+    
+    // Fallback: use firstName only
+    if (user.firstName && user.firstName.trim().length > 0) {
+      return user.firstName.trim()[0].toUpperCase();
+    }
+    
+    // Fallback: use name field (deprecated)
+    if (user.name && user.name.trim().length > 0) {
+      const parts = user.name.trim().split(" ");
+      if (parts.length >= 2 && parts[0] && parts[1]) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      }
+      return user.name.trim().substring(0, 2).toUpperCase();
+    }
+    
+    // Fallback: use email
+    if (user.email && user.email.trim().length > 0) {
+      return user.email.trim()[0].toUpperCase();
+    }
+    
+    return "U";
   };
 
   // Generate a consistent color based on user ID
@@ -345,7 +442,8 @@ export default function ProfilePage() {
   };
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    console.log("Submitting profile with values:", values);
+    console.log("✅ onSubmit called with values:", values);
+    console.log("Form errors:", errors);
 
     // Ensure utcOffset is set if timezone is set
     if (values.timezone && !values.utcOffset) {
@@ -358,16 +456,41 @@ export default function ProfilePage() {
       return;
     }
 
-    // Prepare data for mutation - convert empty strings to undefined for optional fields
-    const mutationData = {
-      ...values,
-      avatarUrl: values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl : undefined,
+    // Prepare data for mutation - convert empty strings to null/undefined for optional fields
+    // For avatarUrl: use null when removed (not undefined) to explicitly clear it in the database
+    const avatarUrlValue = values.avatarUrl && values.avatarUrl.trim() !== "" 
+      ? values.avatarUrl.trim() 
+      : null; // Use null instead of undefined to explicitly clear the field
+    
+    const mutationData: any = {
+      firstName: values.firstName,
+      lastName: values.lastName,
+      company: values.company || undefined,
+      phone: values.phone,
       country: values.country && values.country.trim() !== "" ? values.country : undefined,
+      ageGroup: values.ageGroup,
+      gender: values.gender !== undefined && values.gender !== null ? values.gender : undefined,
+      birthday: values.birthday || undefined,
+      timezone: values.timezone,
+      utcOffset: values.utcOffset,
+      // Always include avatarUrl in mutation data (null when removed, URL when set)
+      avatarUrl: avatarUrlValue,
     };
 
+    console.log("📤 Sending mutation data:", mutationData);
     setIsSubmitting(true);
     updateProfileMutation.mutate(mutationData);
   }
+
+  // Handle form submission errors
+  const onError = (errors: any) => {
+    console.error("Form validation errors:", errors);
+    toast({
+      title: "Validation Error",
+      description: "Please check the form for errors and try again.",
+      variant: "destructive",
+    });
+  };
 
   if (isLoading) {
     return (
@@ -408,7 +531,7 @@ export default function ProfilePage() {
 
         {/* Profile Section */}
         <div className="px-4 sm:px-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit, onError)} className="space-y-6">
             <Card className="rounded-xl">
               <CardHeader>
                 <CardTitle>Personal Information</CardTitle>
@@ -423,7 +546,7 @@ export default function ProfilePage() {
               <div className="flex items-center gap-4">
                 {/* Avatar Display */}
                 <div className="relative">
-                  {avatarPreview ? (
+                  {avatarPreview && avatarPreview !== null && typeof avatarPreview === 'string' && avatarPreview.trim() !== "" ? (
                     <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
                       <Image
                         src={avatarPreview}
@@ -431,6 +554,14 @@ export default function ProfilePage() {
                         fill
                         className="object-cover"
                         unoptimized
+                        onError={(e) => {
+                          console.error("Avatar image failed to load:", avatarPreview, e);
+                          // If image fails to load, fall back to initials
+                          // Only set to null if it's actually a URL (not a data URL)
+                          if (avatarPreview && !avatarPreview.startsWith('data:')) {
+                            setAvatarPreview(null);
+                          }
+                        }}
                       />
                     </div>
                   ) : (
@@ -628,16 +759,22 @@ export default function ProfilePage() {
                 <Label htmlFor="gender">Gender (Optional)</Label>
                 <Select
                   key={`gender-${gender || 'empty'}`}
-                  value={gender || ""}
+                  value={gender || "none"}
                   onValueChange={(value) => {
                     console.log("Gender onValueChange called with:", value);
-                    setValue("gender", value as any || undefined, { shouldValidate: true, shouldDirty: true });
+                    // If "none" is selected, set to undefined; otherwise use the enum value
+                    if (value === "none" || value === "") {
+                      setValue("gender", undefined, { shouldValidate: true, shouldDirty: true });
+                    } else {
+                      setValue("gender", value as "male" | "female" | "other" | "prefer_not_to_say", { shouldValidate: true, shouldDirty: true });
+                    }
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
+                    <SelectValue placeholder="Select gender (optional)" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
                     {GENDER_OPTIONS.map((genderOption) => (
                       <SelectItem key={genderOption} value={genderOption}>
                         {genderOption.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}
@@ -769,12 +906,25 @@ export default function ProfilePage() {
               <Button
                 type="submit"
                 variant="blue-primary"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isFormSubmitting}
                 size="lg"
               >
-                {isSubmitting ? "Saving..." : "Save Changes"}
+                {isSubmitting || isFormSubmitting ? "Saving..." : "Save Changes"}
               </Button>
             </div>
+            {/* Debug: Show form errors */}
+            {Object.keys(errors).length > 0 && (
+              <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm font-semibold text-red-800 mb-2">Form Validation Errors:</p>
+                <ul className="list-disc list-inside text-sm text-red-700 space-y-1">
+                  {Object.entries(errors).map(([key, error]: [string, any]) => (
+                    <li key={key}>
+                      {key}: {error?.message || "Invalid value"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </form>
         </div>
       </div>
