@@ -35,7 +35,7 @@ const shoppingListCategorySchema = z.object({
     'Pharmacy', 'Firstaid', 'Wellness',
     // Miscellaneous
     'Gifts', 'Seasonal', 'Party', 'Miscellaneous'
-  ]).describe('The suggested category name from the predefined list. Choose the single most appropriate category for this shopping item.'),
+  ]).describe('The suggested category name from the predefined list. Choose the single most appropriate category for this list item.'),
   confidence: z.number().min(0).max(1).describe('Confidence score (0-1) for the category suggestion. Use 0.9+ for obvious matches, 0.7-0.8 for good matches, 0.5-0.6 for reasonable matches, below 0.5 for uncertain matches.'),
   reasoning: z.string().optional().describe('Brief reasoning for why this category was chosen'),
 });
@@ -161,7 +161,7 @@ export async function suggestShoppingListCategory(
       ? `\n\nExisting categories: ${existingCategories.join(', ')}\nIf the item matches an existing category, use that exact name. Otherwise, suggest a new appropriate category.`
       : '\n\nNo existing categories yet. Suggest an appropriate new category if needed.';
 
-    const prompt = `You are a professional shopping list categorization AI. Analyze this shopping item and return the most appropriate category.
+    const prompt = `You are a professional list categorization AI. Analyze this list item and return the most appropriate category.
 
 ITEM: "${itemName}"
 ${existingCategoriesText}
