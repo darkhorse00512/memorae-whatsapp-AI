@@ -992,6 +992,52 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Add X, Y, Z in the [list] list" / "Add X to the [list] list" - add as list items, NOT friends.
+    // When user created a list folder (e.g. "People") and says "Add Paul, Yulius to people list", route to list items.
+    if (originalUserText) {
+      const addToListMatch = originalUserText.trim().match(
+        /^add\s+(.+?)\s+(?:in|to)\s+(?:the\s+)?(.+?)\s+list\.?$/i
+      );
+      if (addToListMatch && addToListMatch[1] && addToListMatch[2]) {
+        const itemsStr = addToListMatch[1].trim();
+        const listName = addToListMatch[2].trim();
+        if (itemsStr.length > 0 && listName.length > 0) {
+          const itemNames = itemsStr
+            .split(/\s*,\s*|\s+and\s+/i)
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0);
+          if (itemNames.length > 0) {
+            const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+            const results: string[] = [];
+            let successCount = 0;
+            for (const itemName of itemNames) {
+              const parsed = executor.parseAction(
+                `Create an item: ${itemName} - on folder: ${listName}`
+              );
+              if (parsed && parsed.action === 'create_shopping_item') {
+                const tz = userTimezone || 'Africa/Johannesburg';
+                const result = await executor.executeAction(parsed, tz);
+                if (result.message.trim().length > 0) {
+                  results.push(result.message);
+                  if (result.success) successCount++;
+                }
+              }
+            }
+            if (results.length > 0) {
+              const combined = results.join('\n\n');
+              await whatsappService.sendTextMessage(recipient, combined);
+              logOutgoingMessageNonBlocking(db, recipient, userId, combined);
+              logger.info(
+                { userId, listName, itemNames, originalUserText },
+                'Add-to-list: ran as list items (not friends)'
+              );
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show all items" / "list all items" - list items, NOT files. AI sometimes routes to List files.
     if (originalUserText && /^(?:show|list|display)\s+(?:me\s+)?(?:all\s+)?items\.?$/i.test(originalUserText.trim())) {
       const executor = new ActionExecutor(db, userId, whatsappService, recipient);
