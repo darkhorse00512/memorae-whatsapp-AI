@@ -1630,7 +1630,7 @@ function getFrequencyDisplayName(frequency: string): string {
     'monthly': 'Monthly',
     'yearly': 'Yearly',
     'hourly': 'Hourly',
-    'minutely': 'Every N minutes',
+    'minutely': 'Every X minutes',
   };
   return frequencyMap[frequency] || frequency;
 }
