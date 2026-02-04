@@ -214,14 +214,26 @@ export default function ProfilePage() {
   }, [user]);
 
   // Sync avatar preview when user data changes (after mutation completes)
+  // This ensures the preview is always in sync with the database
   useEffect(() => {
     if (user) {
       // Only show preview if avatarUrl exists and is not null/empty
       if (user.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "") {
-        setAvatarPreview(user.avatarUrl);
+        // Only update if different to avoid unnecessary re-renders
+        setAvatarPreview((prev) => {
+          if (prev !== user.avatarUrl) {
+            return user.avatarUrl;
+          }
+          return prev;
+        });
       } else {
         // avatarUrl is null or empty - show initials
-        setAvatarPreview(null);
+        setAvatarPreview((prev) => {
+          if (prev !== null) {
+            return null;
+          }
+          return prev;
+        });
       }
     }
   }, [user?.avatarUrl]);
@@ -232,22 +244,27 @@ export default function ProfilePage() {
       onSuccess: async (updatedUser, variables) => {
         const phoneChanged = variables.phone !== originalPhone;
         
-        // Invalidate queries first to trigger refetch
-        await queryClient.invalidateQueries({
-          queryKey: trpc.user.me.queryKey(),
-        });
-        
         // Update avatar preview immediately based on what was sent
         // If avatarUrl is in variables, use it (null means removed)
         if ('avatarUrl' in variables) {
           if (variables.avatarUrl && variables.avatarUrl !== null && typeof variables.avatarUrl === 'string' && variables.avatarUrl.trim() !== "") {
+            // Set preview to the Cloudflare URL immediately
             setAvatarPreview(variables.avatarUrl);
           } else {
             // avatarUrl was explicitly set to null, meaning removed - show initials
             setAvatarPreview(null);
           }
         }
-        // The useEffect watching user?.avatarUrl will sync it when data refetches
+        
+        // Invalidate and refetch queries to ensure we have the latest data
+        await queryClient.invalidateQueries({
+          queryKey: trpc.user.me.queryKey(),
+        });
+        
+        // Refetch user data to ensure avatarUrl is updated everywhere
+        await queryClient.refetchQueries({
+          queryKey: trpc.user.me.queryKey(),
+        });
         if (variables.phone) {
           setOriginalPhone(variables.phone);
         }
@@ -327,7 +344,10 @@ export default function ProfilePage() {
       const uploadResult = await uploadToCloudflare(file, user?.id || "");
       
       if (uploadResult.success && uploadResult.url) {
+        // Update form value with Cloudflare URL
         setValue("avatarUrl", uploadResult.url, { shouldValidate: true, shouldDirty: true });
+        // Update preview to use Cloudflare URL (not FileReader data URL)
+        setAvatarPreview(uploadResult.url);
         toast({
           title: "Avatar uploaded",
           description: "Your profile image has been uploaded successfully.",
@@ -343,7 +363,8 @@ export default function ProfilePage() {
         description: error instanceof Error ? error.message : "Failed to upload avatar. Please try again.",
         variant: "destructive",
       });
-      setAvatarPreview(user?.avatarUrl || null);
+      // Revert to previous avatar or null
+      setAvatarPreview(user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "" ? user.avatarUrl : null);
       setSelectedAvatarFile(null);
     } finally {
       setIsUploadingAvatar(false);
@@ -533,9 +554,13 @@ export default function ProfilePage() {
                         fill
                         className="object-cover"
                         unoptimized
-                        onError={() => {
+                        onError={(e) => {
+                          console.error("Avatar image failed to load:", avatarPreview, e);
                           // If image fails to load, fall back to initials
-                          setAvatarPreview(null);
+                          // Only set to null if it's actually a URL (not a data URL)
+                          if (avatarPreview && !avatarPreview.startsWith('data:')) {
+                            setAvatarPreview(null);
+                          }
                         }}
                       />
                     </div>
