@@ -9,7 +9,7 @@ export const GOOGLE_OAUTH_CONFIG: OAuthConfig = {
     "https://www.googleapis.com/auth/calendar", // Full calendar access (read/write)
     "https://www.googleapis.com/auth/userinfo.email", // User email
     "https://www.googleapis.com/auth/userinfo.profile", // User profile info
-    "https://www.googleapis.com/auth/contacts.readonly", // Read contacts (for attendee suggestions)
+    // "https://www.googleapis.com/auth/contacts.readonly", // Read contacts (for attendee suggestions)
   ],
 };
 
