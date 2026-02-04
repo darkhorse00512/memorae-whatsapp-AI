@@ -1582,7 +1582,7 @@ export default function RemindersPage() {
     if (reminder.frequency === "monthly") return "Monthly";
     if (reminder.frequency === "yearly") return "Yearly";
     if (reminder.frequency === "hourly") return "Hourly";
-    if (reminder.frequency === "minutely") return "Every N minutes";
+    if (reminder.frequency === "minutely") return "Every X minutes";
     if (reminder.frequency === "once") return "Once";
     return "Reminder";
   };
@@ -2469,7 +2469,7 @@ export default function RemindersPage() {
                   <SelectItem value="none">none</SelectItem>
                   <SelectItem value="daily">Every day</SelectItem>
                   <SelectItem value="hourly">Every hour</SelectItem>
-                  <SelectItem value="minutely">Every N minutes</SelectItem>
+                  <SelectItem value="minutely">Every X minutes</SelectItem>
                   <SelectItem value="once">One-time reminder</SelectItem>
                   <SelectItem value="weekly">Weekly (specific days)</SelectItem>
                   <SelectItem value="monthly">Monthly (specific date)</SelectItem>
