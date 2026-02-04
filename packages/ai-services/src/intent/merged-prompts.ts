@@ -831,6 +831,7 @@ export function buildMergedWhatsappPrompt(
     '    • "delete items: 5,6" → Delete items: 5,6',
     '    • IMPORTANT: When user says just numbers like "delete 5,6" after listing items, ALWAYS use: Delete an item: {numbers} (NO folder needed)',
     '    • "change milk to 2% milk" → Edit an item: Milk - to: 2% Milk',
+    '    • "Change chicken to duck" / "change X to Y" → Edit an item: Chicken - to: Duck (rename item by name)',
     '    • "edit bread to whole wheat bread in groceries" → Edit an item: Bread - to: Whole Wheat Bread - on folder: Groceries',
     '    • ⚠️ CRITICAL: "change to 14 x eggs" / "change to 14 eggs" after adding "12 x eggs" = quantity change. Check MOST RECENT exchange for the EXACT item name, then Edit: Edit an item: 12 x eggs - to: 14 x eggs. Use the full previous item text as existing_item_name.',
     '    • ⚠️ CRITICAL: "Add to [list] [items]" or "Add to [list] list [items]" (list FIRST) = Create SEPARATE items on that list. e.g. "Add to Clothing trousers and hat" → Create an item: Trousers - on folder: Clothing, Create an item: Hat - on folder: Clothing. ALWAYS use the specified list, NEVER default to primary!',
