@@ -33,13 +33,17 @@ const profileSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   company: z.string().optional(),
   phone: z.string().min(10, "Valid phone number required"),
-  country: z.string().min(1, "Country is required"),
+  country: z.string().optional(),
   ageGroup: z.enum(["18-25", "26-35", "36-45", "46 and over"]),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
   birthday: z.date().optional(),
   timezone: z.string().min(1, "Timezone is required"),
   utcOffset: z.string().min(1, "UTC offset is required"),
-  avatarUrl: z.string().url().optional().or(z.literal("")),
+  avatarUrl: z.union([
+    z.string().url(),
+    z.literal(""),
+    z.undefined(),
+  ]).optional(),
 });
 
 export default function ProfilePage() {
@@ -354,8 +358,15 @@ export default function ProfilePage() {
       return;
     }
 
+    // Prepare data for mutation - convert empty strings to undefined for optional fields
+    const mutationData = {
+      ...values,
+      avatarUrl: values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl : undefined,
+      country: values.country && values.country.trim() !== "" ? values.country : undefined,
+    };
+
     setIsSubmitting(true);
-    updateProfileMutation.mutate(values);
+    updateProfileMutation.mutate(mutationData);
   }
 
   if (isLoading) {
@@ -559,7 +570,7 @@ export default function ProfilePage() {
             {/* Country and Age Group */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="country">Country *</Label>
+                <Label htmlFor="country">Country (Optional)</Label>
                 <Select
                   key={`country-${country || 'empty'}`}
                   value={country || ""}
