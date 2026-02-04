@@ -1145,6 +1145,31 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Change X to Y" (e.g. "Change chicken to duck") - edit item by name. Excludes quantity ("change to 14 x eggs") and set-primary ("change X list to primary").
+    if (originalUserText) {
+      const changeItemMatch = originalUserText.trim().match(/^change\s+(.+?)\s+to\s+(.+?)\.?$/i);
+      if (changeItemMatch && changeItemMatch[1] && changeItemMatch[2]) {
+        const oldName = changeItemMatch[1].trim();
+        const newName = changeItemMatch[2].trim();
+        const isQuantity = /^change\s+to\s+\d+/i.test(originalUserText.trim());
+        const isSetPrimary = /\s+list\s+to\s+primary|to\s+primary$/i.test(originalUserText.trim()) || /^change\s+.+\s+to\s+primary/i.test(originalUserText.trim());
+        if (oldName.length > 0 && newName.length > 0 && !isQuantity && !isSetPrimary) {
+          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+          const parsed = executor.parseAction(`Edit an item: ${oldName} - to: ${newName}`);
+          if (parsed && parsed.action === 'edit' && parsed.resourceType === 'shopping') {
+            const tz = userTimezone || 'Africa/Johannesburg';
+            const result = await executor.executeAction(parsed, tz);
+            if (result.message.trim().length > 0) {
+              await whatsappService.sendTextMessage(recipient, result.message);
+              logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+              logger.info({ userId, originalUserText, oldName, newName }, 'Change-X-to-Y override');
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show all items" / "list all items" - list items, NOT files. AI sometimes routes to List files.
     if (originalUserText && /^(?:show|list|display)\s+(?:me\s+)?(?:all\s+)?items\.?$/i.test(originalUserText.trim())) {
       const executor = new ActionExecutor(db, userId, whatsappService, recipient);
