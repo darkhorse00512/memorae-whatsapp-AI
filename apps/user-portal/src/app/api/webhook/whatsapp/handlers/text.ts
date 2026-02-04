@@ -992,10 +992,11 @@ async function processAIResponse(
       }
     }
 
-    // CRITICAL: "Add to [list] list X, Y, Z" - list comes FIRST, items after. e.g. "Add to home list beef and chicken"
+    // CRITICAL: "Add to [list] [items]" or "Add to [list] list [items]" - list FIRST, items after.
+    // e.g. "Add to Clothing trousers and hat", "Add to home list beef and chicken"
     if (originalUserText) {
       const addToPrefixListMatch = originalUserText.trim().match(
-        /^add\s+to\s+(.+?)\s+list\s+(.+?)\.?$/i
+        /^add\s+to\s+(.+?)\s+(?:list\s+)?(.+?)\.?$/i
       );
       if (addToPrefixListMatch && addToPrefixListMatch[1] && addToPrefixListMatch[2]) {
         const listName = addToPrefixListMatch[1].trim();
