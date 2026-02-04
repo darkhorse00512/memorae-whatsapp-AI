@@ -8144,7 +8144,7 @@ export class ActionExecutor {
       const frequencyLabels: Record<string, string> = {
         'daily': 'Daily',
         'hourly': 'Hourly',
-        'minutely': 'Every N minutes',
+        'minutely': 'Every X minutes',
         'once': 'Once',
         'weekly': 'Weekly',
         'monthly': 'Monthly',
@@ -9384,7 +9384,7 @@ export class ActionExecutor {
         const frequencyLabels: Record<string, string> = {
           'daily': 'Daily',
           'hourly': 'Hourly',
-          'minutely': 'Every N minutes',
+          'minutely': 'Every X minutes',
           'once': 'Once',
           'weekly': 'Weekly',
           'monthly': 'Monthly',
