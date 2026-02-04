@@ -832,7 +832,7 @@ export function buildMergedWhatsappPrompt(
     '    • "change milk to 2% milk" → Edit a shopping item: Milk - to: 2% Milk',
     '    • "edit bread to whole wheat bread in groceries" → Edit a shopping item: Bread - to: Whole Wheat Bread - on folder: Groceries',
     '    • ⚠️ CRITICAL: "change to 14 x eggs" / "change to 14 eggs" after adding "12 x eggs" = quantity change. Check MOST RECENT exchange for the EXACT item name, then Edit: Edit a shopping item: 12 x eggs - to: 14 x eggs. Use the full previous item text as existing_item_name.',
-    '    • ⚠️ CRITICAL: "Add to [list] list X, Y, Z" (list FIRST) = Create an item: X - on folder: [list] for EACH item. e.g. "Add to home list beef and chicken" → Create an item: Beef - on folder: home, Create an item: Chicken - on folder: home',
+    '    • ⚠️ CRITICAL: "Add to [list] [items]" or "Add to [list] list [items]" (list FIRST) = Create SEPARATE items on that list. e.g. "Add to Clothing trousers and hat" → Create an item: Trousers - on folder: Clothing, Create an item: Hat - on folder: Clothing. ALWAYS use the specified list, NEVER default to primary!',
     '    • ⚠️ CRITICAL: "Add X, Y, Z in the [list] list" / "Add X to the [list] list" = add as LIST ITEMS, NOT friends! Use Create an item: X - on folder: [list] (for each).',
     '    • "add milk to groceries folder" → Create a shopping item: Milk - on folder: Groceries',
     '    • "create a groceries folder" → Create a list folder: Groceries',
