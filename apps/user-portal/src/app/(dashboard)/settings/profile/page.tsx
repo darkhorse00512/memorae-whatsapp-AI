@@ -322,44 +322,42 @@ export default function ProfilePage() {
 
     setSelectedAvatarFile(file);
     
-    // Create preview
+    // Create temporary preview for immediate feedback (optional, for better UX)
     const reader = new FileReader();
     reader.onloadend = () => {
       setAvatarPreview(reader.result as string);
     };
     reader.readAsDataURL(file);
-
-    // Upload to Cloudflare (same pattern as files page)
+    
+    // Upload to Cloudflare (exact same pattern as files page)
     setIsUploadingAvatar(true);
     try {
-      const uploadResult = await uploadToCloudflare(file, user?.id || "");
-      
-      console.log("Upload result:", uploadResult); // Debug log
-      
-      if (!uploadResult.success) {
-        throw new Error(uploadResult.error || "Upload failed");
+      // Upload to Cloudflare - same as files page: const result = await uploadToCloudflare(selectedFile, "user");
+      const result = await uploadToCloudflare(file, user?.id || "");
+
+      // Same check as files page: if (!result.success) { throw new Error(result.error || "Upload failed"); }
+      if (!result.success) {
+        throw new Error(result.error || "Upload failed");
       }
-      
-      // Ensure we have a valid URL (same pattern as files page uses result.url!)
-      if (!uploadResult.url) {
-        console.error("Upload succeeded but no URL returned:", uploadResult);
+
+      // Same pattern as files page: cloudflareUrl: result.url!
+      // Files page uses: cloudflareUrl: result.url!
+      if (!result.url) {
         throw new Error("Upload succeeded but no URL was returned");
       }
-      
+
       // Validate URL format (should be Cloudflare R2 URL, not data URL)
-      if (uploadResult.url.startsWith('data:')) {
-        console.warn("Received data URL instead of Cloudflare URL:", uploadResult.url);
-        // This might happen if R2 upload failed and fallback was used
-        // For profile images, we want a proper Cloudflare URL
+      if (result.url.startsWith('data:')) {
         throw new Error("Failed to upload to Cloudflare. Please try again.");
       }
-      
-      console.log("Setting avatarUrl to:", uploadResult.url); // Debug log
-      
+
       // Update form value with Cloudflare URL (same as files page uses result.url!)
-      setValue("avatarUrl", uploadResult.url, { shouldValidate: true, shouldDirty: true });
-      // Update preview to use Cloudflare URL (not FileReader data URL)
-      setAvatarPreview(uploadResult.url);
+      // Files page: cloudflareUrl: result.url!
+      setValue("avatarUrl", result.url, { shouldValidate: true, shouldDirty: true });
+      
+      // Replace temporary preview with Cloudflare URL (same URL format as files page)
+      setAvatarPreview(result.url);
+      
       toast({
         title: "Avatar uploaded",
         description: "Your profile image has been uploaded successfully.",
