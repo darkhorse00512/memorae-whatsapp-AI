@@ -35,7 +35,14 @@ const profileSchema = z.object({
   phone: z.string().min(10, "Valid phone number required"),
   country: z.string().optional(),
   ageGroup: z.enum(["18-25", "26-35", "36-45", "46 and over"]),
-  gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
+  gender: z.preprocess(
+    (val) => {
+      // Convert empty string to undefined before validation
+      if (val === "" || val === null) return undefined;
+      return val;
+    },
+    z.enum(["male", "female", "other", "prefer_not_to_say"]).optional()
+  ),
   birthday: z.date().optional(),
   timezone: z.string().min(1, "Timezone is required"),
   utcOffset: z.string().min(1, "UTC offset is required"),
@@ -170,9 +177,19 @@ export default function ProfilePage() {
 
       reset(formData, { keepDefaultValues: false });
       
-      // Set avatar preview if user has an avatar
-      if (user.avatarUrl) {
+      // Set avatar preview based on user's avatar URL
+      if (user.avatarUrl && user.avatarUrl.trim() !== "") {
         setAvatarPreview(user.avatarUrl);
+      } else {
+        setAvatarPreview(null);
+      }
+      
+      // Also sync with form value
+      const currentAvatarUrl = watch("avatarUrl");
+      if (currentAvatarUrl && currentAvatarUrl.trim() !== "") {
+        setAvatarPreview(currentAvatarUrl);
+      } else if (!user.avatarUrl || user.avatarUrl.trim() === "") {
+        setAvatarPreview(null);
       }
 
       // If timezone is set but utcOffset is missing, fetch it
@@ -194,14 +211,39 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // Sync avatar preview when user data changes (after mutation completes)
+  useEffect(() => {
+    if (user) {
+      if (user.avatarUrl && user.avatarUrl.trim() !== "") {
+        setAvatarPreview(user.avatarUrl);
+      } else {
+        setAvatarPreview(null);
+      }
+    }
+  }, [user?.avatarUrl]);
+
   // Update mutation
   const updateProfileMutation = useMutation(
     trpc.user.update.mutationOptions({
-      onSuccess: async (_, variables) => {
+      onSuccess: async (updatedUser, variables) => {
         const phoneChanged = variables.phone !== originalPhone;
+        
+        // Invalidate queries first to trigger refetch
         await queryClient.invalidateQueries({
           queryKey: trpc.user.me.queryKey(),
         });
+        
+        // Update avatar preview immediately based on what was sent
+        // If avatarUrl is in variables, use it (even if undefined, meaning removed)
+        if ('avatarUrl' in variables) {
+          if (variables.avatarUrl && variables.avatarUrl.trim() !== "") {
+            setAvatarPreview(variables.avatarUrl);
+          } else {
+            // avatarUrl was explicitly set to undefined or empty, meaning removed
+            setAvatarPreview(null);
+          }
+        }
+        // The useEffect watching user?.avatarUrl will sync it when data refetches
         if (variables.phone) {
           setOriginalPhone(variables.phone);
         }
@@ -308,7 +350,18 @@ export default function ProfilePage() {
   const handleRemoveAvatar = () => {
     setAvatarPreview(null);
     setSelectedAvatarFile(null);
+    // Set to empty string so it gets converted to undefined in mutation
     setValue("avatarUrl", "", { shouldValidate: true, shouldDirty: true });
+    // Also clear the file input
+    const fileInput = document.getElementById("avatar-upload") as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = "";
+    }
+    toast({
+      title: "Avatar removed",
+      description: "Your profile picture will be removed when you save changes.",
+      variant: "default",
+    });
   };
 
   // Get user initials for avatar fallback
@@ -356,6 +409,8 @@ export default function ProfilePage() {
     }
 
     // Prepare data for mutation - convert empty strings to undefined for optional fields
+    const avatarUrlValue = values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl.trim() : undefined;
+    
     const mutationData: any = {
       firstName: values.firstName,
       lastName: values.lastName,
@@ -363,11 +418,12 @@ export default function ProfilePage() {
       phone: values.phone,
       country: values.country && values.country.trim() !== "" ? values.country : undefined,
       ageGroup: values.ageGroup,
-      gender: values.gender || undefined,
+      gender: values.gender !== undefined && values.gender !== null ? values.gender : undefined,
       birthday: values.birthday || undefined,
       timezone: values.timezone,
       utcOffset: values.utcOffset,
-      avatarUrl: values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl.trim() : undefined,
+      // Always include avatarUrl in mutation data (even if undefined) to ensure it's updated/cleared
+      avatarUrl: avatarUrlValue,
     };
 
     console.log("📤 Sending mutation data:", mutationData);
@@ -439,7 +495,7 @@ export default function ProfilePage() {
               <div className="flex items-center gap-4">
                 {/* Avatar Display */}
                 <div className="relative">
-                  {avatarPreview ? (
+                  {avatarPreview && avatarPreview.trim() !== "" ? (
                     <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
                       <Image
                         src={avatarPreview}
@@ -447,6 +503,10 @@ export default function ProfilePage() {
                         fill
                         className="object-cover"
                         unoptimized
+                        onError={() => {
+                          // If image fails to load, fall back to initials
+                          setAvatarPreview(null);
+                        }}
                       />
                     </div>
                   ) : (
@@ -644,16 +704,22 @@ export default function ProfilePage() {
                 <Label htmlFor="gender">Gender (Optional)</Label>
                 <Select
                   key={`gender-${gender || 'empty'}`}
-                  value={gender || ""}
+                  value={gender || "none"}
                   onValueChange={(value) => {
                     console.log("Gender onValueChange called with:", value);
-                    setValue("gender", value as any || undefined, { shouldValidate: true, shouldDirty: true });
+                    // If "none" is selected, set to undefined; otherwise use the enum value
+                    if (value === "none" || value === "") {
+                      setValue("gender", undefined, { shouldValidate: true, shouldDirty: true });
+                    } else {
+                      setValue("gender", value as "male" | "female" | "other" | "prefer_not_to_say", { shouldValidate: true, shouldDirty: true });
+                    }
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
+                    <SelectValue placeholder="Select gender (optional)" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
                     {GENDER_OPTIONS.map((genderOption) => (
                       <SelectItem key={genderOption} value={genderOption}>
                         {genderOption.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}
