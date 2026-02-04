@@ -39,11 +39,7 @@ const profileSchema = z.object({
   birthday: z.date().optional(),
   timezone: z.string().min(1, "Timezone is required"),
   utcOffset: z.string().min(1, "UTC offset is required"),
-  avatarUrl: z.union([
-    z.string().url(),
-    z.literal(""),
-    z.undefined(),
-  ]).optional(),
+  avatarUrl: z.string().optional(),
 });
 
 export default function ProfilePage() {
@@ -88,7 +84,7 @@ export default function ProfilePage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting: isFormSubmitting },
     reset,
     setValue,
     watch,
@@ -345,7 +341,8 @@ export default function ProfilePage() {
   };
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    console.log("Submitting profile with values:", values);
+    console.log("✅ onSubmit called with values:", values);
+    console.log("Form errors:", errors);
 
     // Ensure utcOffset is set if timezone is set
     if (values.timezone && !values.utcOffset) {
@@ -359,15 +356,34 @@ export default function ProfilePage() {
     }
 
     // Prepare data for mutation - convert empty strings to undefined for optional fields
-    const mutationData = {
-      ...values,
-      avatarUrl: values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl : undefined,
+    const mutationData: any = {
+      firstName: values.firstName,
+      lastName: values.lastName,
+      company: values.company || undefined,
+      phone: values.phone,
       country: values.country && values.country.trim() !== "" ? values.country : undefined,
+      ageGroup: values.ageGroup,
+      gender: values.gender || undefined,
+      birthday: values.birthday || undefined,
+      timezone: values.timezone,
+      utcOffset: values.utcOffset,
+      avatarUrl: values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl.trim() : undefined,
     };
 
+    console.log("📤 Sending mutation data:", mutationData);
     setIsSubmitting(true);
     updateProfileMutation.mutate(mutationData);
   }
+
+  // Handle form submission errors
+  const onError = (errors: any) => {
+    console.error("Form validation errors:", errors);
+    toast({
+      title: "Validation Error",
+      description: "Please check the form for errors and try again.",
+      variant: "destructive",
+    });
+  };
 
   if (isLoading) {
     return (
@@ -408,7 +424,7 @@ export default function ProfilePage() {
 
         {/* Profile Section */}
         <div className="px-4 sm:px-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit, onError)} className="space-y-6">
             <Card className="rounded-xl">
               <CardHeader>
                 <CardTitle>Personal Information</CardTitle>
@@ -769,12 +785,25 @@ export default function ProfilePage() {
               <Button
                 type="submit"
                 variant="blue-primary"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isFormSubmitting}
                 size="lg"
               >
-                {isSubmitting ? "Saving..." : "Save Changes"}
+                {isSubmitting || isFormSubmitting ? "Saving..." : "Save Changes"}
               </Button>
             </div>
+            {/* Debug: Show form errors */}
+            {Object.keys(errors).length > 0 && (
+              <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm font-semibold text-red-800 mb-2">Form Validation Errors:</p>
+                <ul className="list-disc list-inside text-sm text-red-700 space-y-1">
+                  {Object.entries(errors).map(([key, error]: [string, any]) => (
+                    <li key={key}>
+                      {key}: {error?.message || "Invalid value"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </form>
         </div>
       </div>
