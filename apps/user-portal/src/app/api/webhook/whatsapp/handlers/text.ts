@@ -992,6 +992,49 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Add to [list] list X, Y, Z" - list comes FIRST, items after. e.g. "Add to home list beef and chicken"
+    if (originalUserText) {
+      const addToPrefixListMatch = originalUserText.trim().match(
+        /^add\s+to\s+(.+?)\s+list\s+(.+?)\.?$/i
+      );
+      if (addToPrefixListMatch && addToPrefixListMatch[1] && addToPrefixListMatch[2]) {
+        const listName = addToPrefixListMatch[1].trim();
+        const itemsStr = addToPrefixListMatch[2].trim();
+        if (listName.length > 0 && itemsStr.length > 0) {
+          const itemNames = itemsStr
+            .split(/\s*,\s*|\s+and\s+/i)
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0);
+          if (itemNames.length > 0) {
+            const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+            const results: string[] = [];
+            for (const itemName of itemNames) {
+              const parsed = executor.parseAction(
+                `Create an item: ${itemName} - on folder: ${listName}`
+              );
+              if (parsed && parsed.action === 'create_shopping_item') {
+                const tz = userTimezone || 'Africa/Johannesburg';
+                const result = await executor.executeAction(parsed, tz);
+                if (result.message.trim().length > 0) {
+                  results.push(result.message);
+                }
+              }
+            }
+            if (results.length > 0) {
+              const combined = results.join('\n\n');
+              await whatsappService.sendTextMessage(recipient, combined);
+              logOutgoingMessageNonBlocking(db, recipient, userId, combined);
+              logger.info(
+                { userId, listName, itemNames, originalUserText },
+                'Add-to-list (list-first): ran as list items'
+              );
+              return;
+            }
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Add X, Y, Z in the [list] list" / "Add X to the [list] list" - add as list items, NOT friends.
     // When user created a list folder (e.g. "People") and says "Add Paul, Yulius to people list", route to list items.
     if (originalUserText) {
