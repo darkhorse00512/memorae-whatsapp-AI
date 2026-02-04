@@ -769,6 +769,9 @@ export default function ShoppingListPage() {
   const [iconSearchQuery, setIconSearchQuery] = useState("");
   const [shareWithInput, setShareWithInput] = useState("");
   const [sharePermission, setSharePermission] = useState<"view" | "edit">("edit");
+  const [showFriendsDropdown, setShowFriendsDropdown] = useState(false);
+  const shareWithInputRef = useRef<HTMLInputElement>(null);
+  const friendsDropdownRef = useRef<HTMLDivElement>(null);
   
   // Refs for draggable scroll
   const iconScrollRef = useRef<HTMLDivElement>(null);
@@ -824,6 +827,34 @@ export default function ShoppingListPage() {
   const { data: friendsList = [] } = useQuery(
     trpc.friends.list.queryOptions()
   );
+
+  // Filter friends that have connectedUserId (linked to user accounts) for sharing
+  const friendsWithAccounts = useMemo(() => {
+    return friendsList.filter((friend: any) => friend.connectedUserId && friend.connectedUser);
+  }, [friendsList]);
+
+  // Filter friends based on shareWithInput for live search
+  const filteredFriendsForShare = useMemo(() => {
+    if (!shareWithInput.trim()) {
+      return [];
+    }
+    
+    const term = shareWithInput.toLowerCase().trim();
+    return friendsWithAccounts.filter((friend: any) => {
+      const user = friend?.connectedUser;
+      if (!user) return false;
+      
+      const friendName = friend?.name?.toLowerCase() || "";
+      const userName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').toLowerCase() || "";
+      const userEmail = user?.email?.toLowerCase() || "";
+      const userPhone = user?.phone?.toLowerCase() || "";
+      
+      return friendName.includes(term) || 
+             userName.includes(term) || 
+             userEmail.includes(term) || 
+             userPhone.includes(term);
+    }).slice(0, 5); // Limit to 5 results
+  }, [shareWithInput, friendsWithAccounts]);
 
   // Check if initial data is loading
   const isLoading = isLoadingFolders || isLoadingItems || isLoadingShares || isLoadingSharedResources;
@@ -1260,6 +1291,7 @@ export default function ShoppingListPage() {
         setIconSearchQuery("");
         setShareWithInput("");
         setSharePermission("edit");
+        setShowFriendsDropdown(false);
         setIsCreateListModalOpen(false);
         
         toast({
@@ -1479,6 +1511,40 @@ export default function ShoppingListPage() {
     setSharePermission("edit");
     setIsCreateListModalOpen(true);
   };
+
+  // Handle friend selection from dropdown
+  const handleSelectFriend = (friend: any) => {
+    const user = friend.connectedUser;
+    if (user) {
+      // Set the input to the user's name or email
+      const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || friend.name;
+      setShareWithInput(displayName);
+      setShowFriendsDropdown(false);
+    }
+  };
+
+  // Handle clicks outside to close dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (
+        friendsDropdownRef.current &&
+        !friendsDropdownRef.current.contains(event.target as Node) &&
+        shareWithInputRef.current &&
+        !shareWithInputRef.current.contains(event.target as Node)
+      ) {
+        setShowFriendsDropdown(false);
+      }
+    };
+
+    if (showFriendsDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('touchstart', handleClickOutside);
+      };
+    }
+  }, [showFriendsDropdown]);
 
 
   const handleEditFolder = (folderId: string, folderName: string) => {
@@ -3537,22 +3603,29 @@ export default function ShoppingListPage() {
             </div>
 
             {/* Share with */}
-            <div className="space-y-1.5 sm:space-y-2">
+            <div className="space-y-1.5 sm:space-y-2 relative">
               <Label htmlFor="share-with" className="text-sm font-medium text-gray-900">
                 Share with
               </Label>
-              <div className="flex items-center w-full rounded-lg bg-gray-50 overflow-hidden">
+              <div className="relative flex items-center w-full rounded-lg bg-gray-50 overflow-visible">
                 <Input
+                  ref={shareWithInputRef}
                   id="share-with"
                   value={shareWithInput}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setShareWithInput(e.target.value)
-                  }
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    setShareWithInput(e.target.value);
+                    setShowFriendsDropdown(e.target.value.trim().length > 0 && filteredFriendsForShare.length > 0);
+                  }}
+                  onFocus={() => {
+                    if (shareWithInput.trim().length > 0 && filteredFriendsForShare.length > 0) {
+                      setShowFriendsDropdown(true);
+                    }
+                  }}
                   placeholder="Name or email..."
                   className="flex-1 border-0 rounded-l-lg rounded-r-none focus-visible:ring-0 focus-visible:ring-offset-0 h-10 sm:h-11 bg-transparent text-gray-700 placeholder:text-gray-500"
                 />
                 <Select value={sharePermission} onValueChange={(value: "view" | "edit") => setSharePermission(value)}>
-                  <SelectTrigger className="w-[100px] border border-gray-200 m-1 rounded-lg focus:ring-0 focus:ring-offset-0 h-8 sm:h-10 bg-white shadow-none text-gray-700 hover:bg-gray-50" customIcon={Icons.DropdownArrow}>
+                  <SelectTrigger className="w-[100px] border border-gray-200 m-1 rounded-lg focus:ring-0 focus:ring-offset-0 h-8 sm:h-10 bg-white shadow-none text-gray-700 hover:bg-gray-50 z-10" customIcon={Icons.DropdownArrow}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -3560,6 +3633,45 @@ export default function ShoppingListPage() {
                     <SelectItem value="edit">Can edit</SelectItem>
                   </SelectContent>
                 </Select>
+                
+                {/* Friends Dropdown */}
+                {showFriendsDropdown && filteredFriendsForShare.length > 0 && (
+                  <div
+                    ref={friendsDropdownRef}
+                    className="absolute top-full left-0 right-[110px] mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto"
+                  >
+                    {filteredFriendsForShare.map((friend: any) => {
+                      const user = friend.connectedUser;
+                      const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || friend.name;
+                      const displayEmail = user?.email || '';
+                      
+                      return (
+                        <button
+                          key={friend.id}
+                          type="button"
+                          onClick={() => handleSelectFriend(friend)}
+                          className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0 focus:outline-none focus:bg-gray-50"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700">
+                              {displayName.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-medium text-gray-900 truncate">
+                                {displayName}
+                              </div>
+                              {displayEmail && (
+                                <div className="text-xs text-gray-500 truncate">
+                                  {displayEmail}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -3695,6 +3807,7 @@ export default function ShoppingListPage() {
                   setIconSearchQuery("");
                   setShareWithInput("");
                   setSharePermission("edit");
+                  setShowFriendsDropdown(false);
                 }}
               >
                 Cancel
@@ -3878,6 +3991,7 @@ export default function ShoppingListPage() {
                   setIconSearchQuery("");
                   setShareWithInput("");
                   setSharePermission("edit");
+                  setShowFriendsDropdown(false);
                 }}
               >
                 Cancel
