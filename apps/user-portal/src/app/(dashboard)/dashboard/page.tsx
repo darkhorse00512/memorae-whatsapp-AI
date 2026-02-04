@@ -1960,28 +1960,28 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          <div className="flex flex-col lg:flex-row gap-2">
           {/* Recent List Items */}
-          <div className="mt-6">
+          <div className="mt-6 w-full">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+              <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                 Recent List Items
               </h2>
               <button
                 onClick={() => router.push("/lists")}
-                className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
               >
                 <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
               </button>
-            </div>
+                  </div>
 
-            {filteredShoppingListItems.length === 0 ? (
-              <div className="rounded-2xl border border-[#EFEFEF] bg-white shadow-[0_2px_24px_0_rgba(0,0,0,0.05)] px-4 py-8 text-center">
-                <p className="text-sm text-gray-500">No items in list</p>
-              </div>
-            ) : (
-              <>
-                {/* Mobile/Tablet: Single container with borders */}
-                <div className="lg:hidden rounded-2xl border border-[#EFEFEF] bg-white shadow-[0_2px_24px_0_rgba(0,0,0,0.05)]">
+            <div className="rounded-2xl border border-[#EFEFEF] bg-white shadow-[0_2px_24px_0_rgba(0,0,0,0.05)]">
+                    {filteredShoppingListItems.length === 0 ? (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-sm text-gray-500">No items in list</p>
+                </div>
+                    ) : (
+                <>
                   {filteredShoppingListItems.slice(0, 3).map((item: any, index: number) => {
                     const creatorName = item.user?.firstName || item.user?.name || "You";
                     const isCurrentUser = item.userId === userData?.id;
@@ -1992,73 +1992,42 @@ export default function DashboardPage() {
                     
                     return (
                       <ShoppingItem
-                        key={item.id}
+                          key={item.id}
                         title={item.name}
                         description={item.description}
                         badge={creatorName}
                         date={formattedDate}
                         badgeColor={badgeColor}
                         hasBorder={index < Math.min(filteredShoppingListItems.length, 3) - 1}
-                        isIndividual={false}
-                        checked={item.status === "completed"}
+                            checked={item.status === "completed"}
                         onToggle={() => {
-                          toggleShoppingListItemMutation.mutate({ id: item.id });
-                        }}
-                        disabled={toggleShoppingListItemMutation.isPending}
+                              toggleShoppingListItemMutation.mutate({ id: item.id });
+                            }}
+                            disabled={toggleShoppingListItemMutation.isPending}
                       />
                     );
                   })}
-                </div>
-                
-                {/* Desktop (lg+): Grid with individual cards */}
-                <div className="hidden lg:grid grid-cols-3 gap-4">
-                  {filteredShoppingListItems.slice(0, 3).map((item: any) => {
-                    const creatorName = item.user?.firstName || item.user?.name || "You";
-                    const isCurrentUser = item.userId === userData?.id;
-                    const formattedDate = item.createdAt 
-                      ? format(new Date(item.createdAt), 'd MMMM')
-                      : '';
-                    const badgeColor = isCurrentUser ? "gray" : "pink";
-                    
-                    return (
-                      <ShoppingItem
-                        key={item.id}
-                        title={item.name}
-                        description={item.description}
-                        badge={creatorName}
-                        date={formattedDate}
-                        badgeColor={badgeColor}
-                        hasBorder={false}
-                        isIndividual={true}
-                        checked={item.status === "completed"}
-                        onToggle={() => {
-                          toggleShoppingListItemMutation.mutate({ id: item.id });
-                        }}
-                        disabled={toggleShoppingListItemMutation.isPending}
-                      />
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
+                </>
+                            )}
+                          </div>
+            </div>
 
           {/* Next Events */}
               {shouldShowEvents && (
-            <div className="mt-6">
+            <div className="mt-6 w-full">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+                <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                   Next Events
                 </h2>
                 <button
                   onClick={() => router.push("/calendars")}
-                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
                 >
                   <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
                 </button>
                   </div>
 
-              <div className="flex flex-col lg:flex-row w-full gap-2">
+              <div className="flex flex-col gap-2">
                     {scheduledEvents.length === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <p className="text-sm text-gray-500">No upcoming events</p>
@@ -2100,20 +2069,20 @@ export default function DashboardPage() {
 
           {/* Next Reminders */}
               {shouldShowReminders && (
-            <div className="mt-6">
+            <div className="mt-6 w-full">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+                <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                   Next Reminders
                 </h2>
                 <button
                   onClick={() => router.push("/reminders")}
-                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
                 >
                   <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
                 </button>
                   </div>
 
-              <div className="flex flex-col lg:flex-row w-full gap-2">
+              <div className="flex flex-col gap-2">
                     {activeReminders.length === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <p className="text-sm text-gray-500">No active reminders</p>
@@ -2134,6 +2103,7 @@ export default function DashboardPage() {
                   </div>
                   </div>
           )}
+          </div>
         </div>
       </div>
 
@@ -3340,14 +3310,13 @@ function StatCard({ number, label, iconBg, borderColor, blurColor, icon, onClick
   );
 }
 
-function ShoppingItem({ title, description, badge, date, badgeColor = "gray", hasBorder, isIndividual, checked, onToggle, disabled }: {
+function ShoppingItem({ title, description, badge, date, badgeColor = "gray", hasBorder, checked, onToggle, disabled }: {
   title: string;
   description?: string;
   badge: string;
   date: string;
   badgeColor?: "gray" | "pink";
   hasBorder?: boolean;
-  isIndividual?: boolean;
   checked?: boolean;
   onToggle?: () => void;
   disabled?: boolean;
@@ -3356,8 +3325,7 @@ function ShoppingItem({ title, description, badge, date, badgeColor = "gray", ha
     ? "bg-[#FEF2FD] text-[#E751DD] rounded-lg"
     : "bg-white border border-[#F7F7F7] text-[#9999A5] shadow-[0_0_12px_0_rgba(0,0,0,0.04)] rounded-[4px]";
 
-  // If individual (on lg screens), wrap in a card; otherwise use the existing layout
-  const content = (
+  return (
     <div className={`flex justify-between items-center px-4 py-5 ${hasBorder ? 'border-b border-[#F1F1F1]' : ''}`}>
       <div className="flex items-center gap-3">
         <input
@@ -3390,16 +3358,6 @@ function ShoppingItem({ title, description, badge, date, badgeColor = "gray", ha
       </button>
     </div>
   );
-
-  if (isIndividual) {
-    return (
-      <div className="rounded-2xl border border-[#EFEFEF] bg-white shadow-[0_2px_24px_0_rgba(0,0,0,0.05)]">
-        {content}
-      </div>
-    );
-  }
-
-  return content;
 }
 
 function EventCard({ borderColor, bgColor, event, onClick, onEdit, onDelete }: { borderColor: string; bgColor: string; event: any; onClick?: () => void; onEdit?: () => void; onDelete?: () => void }) {
@@ -3486,7 +3444,7 @@ function EventCard({ borderColor, bgColor, event, onClick, onEdit, onDelete }: {
 
   return (
     <div 
-      className="flex w-full justify-between items-start p-4 rounded-xl border shadow-[0_2px_24px_0_rgba(0,0,0,0.05)] cursor-pointer" 
+      className="flex justify-between items-start p-4 rounded-xl border shadow-[0_2px_24px_0_rgba(0,0,0,0.05)] cursor-pointer" 
       style={{ borderColor, background: bgColor }}
       onClick={handleCardClick}
     >
@@ -3594,7 +3552,7 @@ function ReminderCard({ reminder, subtitle, onClick }: { reminder: any; subtitle
   const duration = "1 hour 30 minutes";
 
   return (
-    <div className="flex w-full justify-between items-center px-4 py-3 rounded-2xl border border-[#F1F1F1] bg-white cursor-pointer" onClick={onClick}>
+    <div className="flex justify-between items-center px-4 py-3 rounded-2xl border border-[#F1F1F1] bg-white cursor-pointer" onClick={onClick}>
       <div className="flex flex-col gap-2">
         <div className="text-[14px] font-semibold leading-[130%] text-[#1D1D1B]">
           {reminder.title || "Weekly Shop"}
