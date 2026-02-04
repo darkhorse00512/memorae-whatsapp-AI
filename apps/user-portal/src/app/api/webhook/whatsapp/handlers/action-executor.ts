@@ -7942,7 +7942,7 @@ export class ActionExecutor {
         return {
           success: false,
           message:
-            "Shucks, the time has already passed. Please suggest a different reminder time (e.g. \"change to 5pm\", \"in 30 minutes\", or \"tomorrow at 9am\").",
+            "Shucks, the time has already passed. Please suggest a different reminder time (e.g. \"change to 5pm\", \"in 30 minutes\", or \"tomorrow at 9am\"). To set your default time, please go to preferences on your dashboard.",
         };
       }
 
