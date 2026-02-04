@@ -10,9 +10,18 @@ import {
 } from "@imaginecalendar/ui/dropdown-menu";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
+import Image from "next/image";
+import { useTRPC } from "@/trpc/client";
+import { useQuery } from "@tanstack/react-query";
 
 export function UserAvatarMenu() {
   const { user, isLoaded, signOut } = useAuth();
+  const trpc = useTRPC();
+  
+  // Fetch user data to get avatar_url
+  const { data: userData } = useQuery(
+    trpc.user.me.queryOptions()
+  );
 
   const handleSignOut = async () => {
     await signOut();
@@ -54,6 +63,7 @@ export function UserAvatarMenu() {
 
   const userEmail = user?.email || "";
   const userName = user?.firstName || user?.name || "User";
+  const avatarUrl = userData?.avatarUrl;
 
   // Show skeleton loader while loading
   if (!isLoaded) {
@@ -72,9 +82,21 @@ export function UserAvatarMenu() {
           className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
           aria-label="User menu"
         >
-          <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor()} flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 shadow-sm`}>
-            {getInitials()}
-          </div>
+          {avatarUrl ? (
+            <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0 shadow-sm border-2 border-white/20">
+              <Image
+                src={avatarUrl}
+                alt={userName}
+                fill
+                className="object-cover"
+                unoptimized
+              />
+            </div>
+          ) : (
+            <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor()} flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 shadow-sm`}>
+              {getInitials()}
+            </div>
+          )}
           {userEmail && (
             <span className="hidden md:block text-sm text-white/90 font-normal max-w-[200px] truncate">
               {userEmail}

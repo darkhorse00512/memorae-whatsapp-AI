@@ -17,13 +17,15 @@ import { z } from "zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@imaginecalendar/ui/select";
 import { Calendar } from "@imaginecalendar/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@imaginecalendar/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Upload, X, Loader2 } from "lucide-react";
 import {
   AGE_GROUP_OPTIONS,
   GENDER_OPTIONS,
   COUNTRY_OPTIONS
 } from "@imaginecalendar/database/constants/onboarding";
 import { format } from "date-fns";
+import { uploadToCloudflare } from "@/lib/cloudflare-upload";
+import Image from "next/image";
 
 // Define the form schema
 const profileSchema = z.object({
@@ -37,6 +39,7 @@ const profileSchema = z.object({
   birthday: z.date().optional(),
   timezone: z.string().min(1, "Timezone is required"),
   utcOffset: z.string().min(1, "UTC offset is required"),
+  avatarUrl: z.string().url().optional().or(z.literal("")),
 });
 
 export default function ProfilePage() {
@@ -51,6 +54,9 @@ export default function ProfilePage() {
   const [birthdayPopoverOpen, setBirthdayPopoverOpen] = useState(false);
   const [originalPhone, setOriginalPhone] = useState<string>("");
   const [timezones, setTimezones] = useState<string[]>([]);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null);
 
   // Fetch current user data
   const { data: user, isLoading, error } = useQuery(
@@ -71,6 +77,7 @@ export default function ProfilePage() {
       birthday: undefined,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       utcOffset: "",
+      avatarUrl: "",
     },
   });
 
@@ -158,9 +165,15 @@ export default function ProfilePage() {
         birthday: user.birthday ? new Date(user.birthday) : undefined,
         timezone: user.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
         utcOffset: user.utcOffset || "",
+        avatarUrl: user.avatarUrl || "",
       };
 
       reset(formData, { keepDefaultValues: false });
+      
+      // Set avatar preview if user has an avatar
+      if (user.avatarUrl) {
+        setAvatarPreview(user.avatarUrl);
+      }
 
       // If timezone is set but utcOffset is missing, fetch it
       if (formData.timezone && !formData.utcOffset) {
@@ -226,6 +239,106 @@ export default function ProfilePage() {
       },
     })
   );
+
+  // Handle avatar file selection
+  const handleAvatarFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file (JPEG, PNG, GIF, or WebP).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (5MB max for avatars)
+    const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
+    if (file.size > MAX_AVATAR_SIZE) {
+      toast({
+        title: "File too large",
+        description: "Avatar image must be less than 5MB. Please choose a smaller image.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSelectedAvatarFile(file);
+    
+    // Create preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to Cloudflare
+    setIsUploadingAvatar(true);
+    try {
+      const uploadResult = await uploadToCloudflare(file, user?.id || "");
+      
+      if (uploadResult.success && uploadResult.url) {
+        setValue("avatarUrl", uploadResult.url, { shouldValidate: true, shouldDirty: true });
+        toast({
+          title: "Avatar uploaded",
+          description: "Your profile image has been uploaded successfully.",
+          variant: "success",
+        });
+      } else {
+        throw new Error(uploadResult.error || "Upload failed");
+      }
+    } catch (error) {
+      console.error("Avatar upload error:", error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload avatar. Please try again.",
+        variant: "destructive",
+      });
+      setAvatarPreview(user?.avatarUrl || null);
+      setSelectedAvatarFile(null);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  // Handle avatar removal
+  const handleRemoveAvatar = () => {
+    setAvatarPreview(null);
+    setSelectedAvatarFile(null);
+    setValue("avatarUrl", "", { shouldValidate: true, shouldDirty: true });
+  };
+
+  // Get user initials for avatar fallback
+  const getInitials = () => {
+    if (!user) return "U";
+    const name = user.firstName && user.lastName
+      ? `${user.firstName} ${user.lastName}`
+      : user.firstName || user.name || user.email || "User";
+    const parts = name.split(" ");
+    if (parts.length >= 2 && parts[0] && parts[1]) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  // Generate a consistent color based on user ID
+  const getAvatarColor = () => {
+    if (!user?.id) return "from-blue-500 to-blue-600";
+    const colors = [
+      "from-blue-500 to-blue-600",
+      "from-purple-500 to-purple-600",
+      "from-green-500 to-green-600",
+      "from-orange-500 to-orange-600",
+      "from-pink-500 to-pink-600",
+      "from-indigo-500 to-indigo-600",
+      "from-teal-500 to-teal-600",
+    ];
+    const hash = user.id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return colors[hash % colors.length];
+  };
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
     console.log("Submitting profile with values:", values);
@@ -293,6 +406,82 @@ export default function ProfilePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+            {/* Profile Image Upload */}
+            <div className="flex flex-col items-start gap-4">
+              <Label>Profile Picture</Label>
+              <div className="flex items-center gap-4">
+                {/* Avatar Display */}
+                <div className="relative">
+                  {avatarPreview ? (
+                    <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
+                      <Image
+                        src={avatarPreview}
+                        alt="Profile"
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                  ) : (
+                    <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${getAvatarColor()} flex items-center justify-center text-white font-semibold text-2xl border-2 border-gray-200`}>
+                      {getInitials()}
+                    </div>
+                  )}
+                  {isUploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                      <Loader2 className="h-6 w-6 text-white animate-spin" />
+                    </div>
+                  )}
+                </div>
+                
+                {/* Upload Controls */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="avatar-upload"
+                      className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isUploadingAvatar ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-4 h-4 mr-2" />
+                          {avatarPreview ? "Change Photo" : "Upload Photo"}
+                        </>
+                      )}
+                    </label>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      onChange={handleAvatarFileSelect}
+                      className="hidden"
+                      disabled={isUploadingAvatar}
+                    />
+                    {avatarPreview && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleRemoveAvatar}
+                        disabled={isUploadingAvatar}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <X className="w-4 h-4 mr-2" />
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    JPG, PNG, GIF or WebP. Max size 5MB.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Email (read-only from Clerk) */}
             <div>
               <Label htmlFor="email">Email</Label>
