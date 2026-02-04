@@ -210,9 +210,8 @@ export default function FilesPage() {
 
   // Plan limits for file uploads
   const { tier, isLoading: isLoadingLimits } = usePlanLimits();
-  // Only apply limitations when we're certain the user is on free plan (not while loading)
-  const isFreeUser = !isLoadingLimits && tier === 'free';
-  const isProOrBeta = !isLoadingLimits && (tier === 'silver' || tier === 'beta');
+  const isFreeUser = tier === 'free';
+  const isProOrBeta = tier === 'silver' || tier === 'beta';
   
   // 2GB storage limit for Pro and Beta users
   const STORAGE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024; // 2GB
@@ -294,6 +293,13 @@ export default function FilesPage() {
 
   // Filter out shared folders from main folder list - only show owned folders
   const folders = allFolders.filter((folder: any) => !folder.isSharedWithMe);
+  
+  // Get only top-level folders (no parentId) for limit checking
+  const topLevelFolders = folders.filter((folder: any) => !folder.parentId);
+  
+  // Plan limits for file folders (same as shopping list folders - 2 folders for free users)
+  const MAX_FOLDERS_FREE = 2;
+  const canCreateFolder = !isFreeUser || topLevelFolders.length < MAX_FOLDERS_FREE;
 
   // Fetch storage stats
   const { data: stats } = useQuery(
@@ -483,6 +489,15 @@ export default function FilesPage() {
   };
 
   const handleOpenCreateFolderModal = () => {
+    // Check folder limit for free users
+    if (isFreeUser && topLevelFolders.length >= MAX_FOLDERS_FREE) {
+      toast({
+        title: "Folder Limit Reached",
+        description: "On the Free plan you can create up to 2 folders. Upgrade to Pro to create more folders.",
+        variant: "error",
+      });
+      return;
+    }
     setNewFolderName("");
     setIsCreateFolderModalOpen(true);
   };
@@ -490,6 +505,17 @@ export default function FilesPage() {
   const handleCreateFolder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFolderName.trim()) return;
+    
+    // Double-check folder limit before creating
+    if (isFreeUser && topLevelFolders.length >= MAX_FOLDERS_FREE) {
+      toast({
+        title: "Folder Limit Reached",
+        description: "On the Free plan you can create up to 2 folders. Upgrade to Pro to create more folders.",
+        variant: "error",
+      });
+      return;
+    }
+    
     createFolderMutation.mutate({ name: newFolderName.trim() }, {
       onSuccess: () => {
         setNewFolderName("");
@@ -1042,12 +1068,25 @@ export default function FilesPage() {
                         variant="outline"
                         size="sm"
                         className="flex items-center gap-1.5"
+                        disabled={isLoadingLimits || (isFreeUser && topLevelFolders.length >= MAX_FOLDERS_FREE)}
                       >
                         <Plus className="h-4 w-4" />
                         Create Folder
                       </Button>
                     </div>
                   </div>
+                  
+                  {/* Folder Limit Message for Free Users */}
+                  {!isLoadingLimits && isFreeUser && topLevelFolders.length >= MAX_FOLDERS_FREE && (
+                    <div className="px-4 pb-4 lg:px-0">
+                      <UpgradePrompt
+                        feature="File Folders"
+                        requiredTier="pro"
+                        variant="alert"
+                        className="border-amber-200 bg-amber-50 text-amber-900"
+                      />
+                    </div>
+                  )}
 
                   {/* Search Bar */}
                   <div className="px-4 pb-2">
@@ -1248,6 +1287,7 @@ export default function FilesPage() {
                     variant="outline"
                     size="sm"
                     className="flex items-center gap-1.5"
+                    disabled={isLoadingLimits || (isFreeUser && topLevelFolders.length >= MAX_FOLDERS_FREE)}
                   >
                     <Plus className="h-4 w-4" />
                     Create Folder
