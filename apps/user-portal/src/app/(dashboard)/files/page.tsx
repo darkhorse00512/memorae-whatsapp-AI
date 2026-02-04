@@ -210,8 +210,9 @@ export default function FilesPage() {
 
   // Plan limits for file uploads
   const { tier, isLoading: isLoadingLimits } = usePlanLimits();
-  const isFreeUser = tier === 'free';
-  const isProOrBeta = tier === 'silver' || tier === 'beta';
+  // Only apply limitations when we're certain the user is on free plan (not while loading)
+  const isFreeUser = !isLoadingLimits && tier === 'free';
+  const isProOrBeta = !isLoadingLimits && (tier === 'silver' || tier === 'beta');
   
   // 2GB storage limit for Pro and Beta users
   const STORAGE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024; // 2GB
