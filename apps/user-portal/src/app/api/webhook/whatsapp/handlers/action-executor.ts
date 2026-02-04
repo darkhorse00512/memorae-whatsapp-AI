@@ -451,10 +451,14 @@ export class ActionExecutor {
           missingFields.push('folder or "all"');
         }
       }
-    } else if (trimmed.startsWith('Edit a shopping item:')) {
+    } else if (trimmed.startsWith('Edit an item:') || trimmed.startsWith('Edit a shopping item:')) {
+      // Normalize "Edit an item:" to "Edit a shopping item:" for parsing
+      const editItemStr = trimmed.startsWith('Edit an item:')
+        ? 'Edit a shopping item:' + trimmed.slice('Edit an item:'.length)
+        : trimmed;
       action = 'edit';
       resourceType = 'shopping';
-      const match = trimmed.match(/^Edit a shopping item:\s*(.+?)\s*-\s*to:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
+      const match = editItemStr.match(/^Edit a shopping item:\s*(.+?)\s*-\s*to:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
       if (match) {
         taskName = match[1].trim();
         newName = match[2].trim();
