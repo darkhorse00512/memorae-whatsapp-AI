@@ -647,13 +647,18 @@ export default function ProfilePage() {
                   value={gender || ""}
                   onValueChange={(value) => {
                     console.log("Gender onValueChange called with:", value);
-                    setValue("gender", value as any || undefined, { shouldValidate: true, shouldDirty: true });
+                    // Allow clearing the selection by setting to undefined if empty string
+                    const genderValue = value && value.trim() !== "" 
+                      ? (value as "male" | "female" | "other" | "prefer_not_to_say")
+                      : undefined;
+                    setValue("gender", genderValue, { shouldValidate: true, shouldDirty: true });
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
+                    <SelectValue placeholder="Select gender (optional)" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="">None</SelectItem>
                     {GENDER_OPTIONS.map((genderOption) => (
                       <SelectItem key={genderOption} value={genderOption}>
                         {genderOption.replace(/_/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase())}
