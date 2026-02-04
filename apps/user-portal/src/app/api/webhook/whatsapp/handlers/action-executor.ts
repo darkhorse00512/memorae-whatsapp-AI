@@ -502,11 +502,11 @@ export class ActionExecutor {
       action = 'delete';
       resourceType = 'shopping';
       deleteAllItems = true;
-    } else if (trimmed.startsWith('Delete a shopping item:') || trimmed.startsWith('Delete shopping items:') || trimmed.startsWith('Delete shopping item:') || trimmed.startsWith('Delete items:')) {
+    } else if (trimmed.startsWith('Delete an item:') || trimmed.startsWith('Delete a shopping item:') || trimmed.startsWith('Delete items:') || trimmed.startsWith('Delete shopping items:') || trimmed.startsWith('Delete shopping item:')) {
       action = 'delete';
       resourceType = 'shopping';
       // Extract everything after "Delete a shopping item:" or "Delete shopping items:" or "Delete shopping item:" or "Delete items:"
-      const afterPrefix = trimmed.replace(/^Delete (a )?shopping items?:\s*|^Delete items:\s*/i, '').trim();
+      const afterPrefix = trimmed.replace(/^Delete (an? )?item:\s*|^Delete (a )?shopping items?:\s*|^Delete items:\s*/i, '').trim();
       
       logger.info({ afterPrefix, trimmed }, 'Parsing Delete shopping item command');
       
@@ -534,7 +534,8 @@ export class ActionExecutor {
       }
       
       // Regular name-based deletion (handle both singular and plural forms)
-      const match = trimmed.match(/^Delete (a )?shopping items?:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i) ||
+      const match = trimmed.match(/^Delete (an? |a )?item:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i) ||
+        trimmed.match(/^Delete (a )?shopping items?:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i) ||
         trimmed.match(/^Delete items:\s*(.+?)(?:\s*-\s*on folder:\s*(.+))?$/i);
       if (match) {
         taskName = match[2].trim();
@@ -1145,7 +1146,9 @@ export class ActionExecutor {
           missingFields.push('folder name or recipient');
         }
       }
-    } else if (trimmed.startsWith('Share a shopping list folder:')) {
+    } else if (trimmed.startsWith('Share a list folder:') || trimmed.startsWith('Share a shopping list folder:')) {
+      const sharePrefix = trimmed.startsWith('Share a list folder:') ? 'Share a list folder:' : 'Share a shopping list folder:';
+      trimmed = 'Share a shopping list folder:' + trimmed.slice(sharePrefix.length);
       action = 'share';
       resourceType = 'folder';
       isShoppingListFolder = true;
@@ -1244,7 +1247,9 @@ export class ActionExecutor {
       } else {
         missingFields.push('folder name');
       }
-    } else if (trimmed.startsWith('Create a shopping list category:') || trimmed.startsWith('Create a shopping list sub-folder:')) {
+    } else if (trimmed.startsWith('Create a list category:') || trimmed.startsWith('Create a list sub-folder:') || trimmed.startsWith('Create a shopping list category:') || trimmed.startsWith('Create a shopping list sub-folder:')) {
+      const catPrefix = trimmed.startsWith('Create a list category:') ? 'Create a list category:' : trimmed.startsWith('Create a list sub-folder:') ? 'Create a list sub-folder:' : trimmed.startsWith('Create a shopping list category:') ? 'Create a shopping list category:' : 'Create a shopping list sub-folder:';
+      trimmed = (catPrefix.includes('category') ? 'Create a shopping list category:' : 'Create a shopping list sub-folder:') + trimmed.slice(catPrefix.length);
       action = 'create_subfolder';
       resourceType = 'folder';
       isShoppingListFolder = true;
@@ -1255,7 +1260,9 @@ export class ActionExecutor {
       } else {
         missingFields.push('parent folder or category name');
       }
-    } else if (trimmed.startsWith('List shopping list folders:')) {
+    } else if (trimmed.startsWith('List list folders:') || trimmed.startsWith('List shopping list folders:')) {
+      const listFoldersPrefix = trimmed.startsWith('List list folders:') ? 'List list folders:' : 'List shopping list folders:';
+      trimmed = 'List shopping list folders:' + trimmed.slice(listFoldersPrefix.length);
       action = 'list_folders';
       resourceType = 'folder';
       isShoppingListFolder = true;

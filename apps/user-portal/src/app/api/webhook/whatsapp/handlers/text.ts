@@ -29,6 +29,49 @@ const pendingRejectedReminderCreate = new Map<string, PendingRejectedReminderCre
 
 const PENDING_REJECTED_TTL_MINUTES = 5;
 
+/** Common shopping item typos → correct spelling (lowercase for case-insensitive match) */
+const SHOPPING_ITEM_TYPO_MAP: Record<string, string> = {
+  chickeb: 'chicken',
+  chiken: 'chicken',
+  melk: 'milk',
+  bred: 'bread',
+  tomatos: 'tomatoes',
+  potatos: 'potatoes',
+  carots: 'carrots',
+  letuce: 'lettuce',
+  brocoli: 'broccoli',
+  spinich: 'spinach',
+  cheeze: 'cheese',
+  yoghurt: 'yogurt',
+  buuter: 'butter',
+  egss: 'eggs',
+  orage: 'orange',
+  bananna: 'banana',
+  appple: 'apple',
+  strawbery: 'strawberry',
+  avacado: 'avocado',
+  cucumer: 'cucumber',
+  onoin: 'onion',
+  garlik: 'garlic',
+  sause: 'sauce',
+  ketchup: 'ketchup',
+  musterd: 'mustard',
+  shuger: 'sugar',
+  salat: 'salad',
+};
+
+/**
+ * Correct common typos in shopping item names. Capitalizes first letter of corrected word.
+ */
+function correctShoppingItemTypo(name: string): string {
+  const lower = name.trim().toLowerCase();
+  const corrected = SHOPPING_ITEM_TYPO_MAP[lower];
+  if (corrected) {
+    return corrected.charAt(0).toUpperCase() + corrected.slice(1);
+  }
+  return name.trim();
+}
+
 /**
  * Check if user message looks like a time follow-up after "time has passed" (e.g. "change to 5pm", "5pm", "in 30 minutes").
  */
@@ -894,7 +937,7 @@ async function processAIResponse(
 ): Promise<void> {
   try {
     // Parse the Title from response
-    const titleMatch = aiResponse.match(/^Title:\s*(shopping|reminder|event|document|friend|verification|normal|dashboard)/i);
+    const titleMatch = aiResponse.match(/^Title:\s*(list|shopping|reminder|event|document|friend|verification|normal|dashboard)/i);
     if (!titleMatch || !titleMatch[1]) {
       logger.warn(
         {
@@ -906,7 +949,8 @@ async function processAIResponse(
       return;
     }
 
-    const titleType = titleMatch[1].toLowerCase();
+    let titleType = titleMatch[1].toLowerCase();
+    if (titleType === 'list') titleType = 'shopping'; // "list" is alias for list operations
     
     // Handle dashboard requests
     if (titleType === 'dashboard') {
@@ -1004,7 +1048,7 @@ async function processAIResponse(
         if (listName.length > 0 && itemsStr.length > 0) {
           const itemNames = itemsStr
             .split(/\s*,\s*|\s+and\s+/i)
-            .map((s) => s.trim())
+            .map((s) => correctShoppingItemTypo(s.trim()))
             .filter((s) => s.length > 0);
           if (itemNames.length > 0) {
             const executor = new ActionExecutor(db, userId, whatsappService, recipient);
@@ -1048,7 +1092,7 @@ async function processAIResponse(
         if (itemsStr.length > 0 && listName.length > 0) {
           const itemNames = itemsStr
             .split(/\s*,\s*|\s+and\s+/i)
-            .map((s) => s.trim())
+            .map((s) => correctShoppingItemTypo(s.trim()))
             .filter((s) => s.length > 0);
           if (itemNames.length > 0) {
             const executor = new ActionExecutor(db, userId, whatsappService, recipient);
