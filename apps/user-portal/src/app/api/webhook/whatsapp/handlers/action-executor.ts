@@ -387,33 +387,37 @@ export class ActionExecutor {
     let itemNumbers: number[] | undefined;
 
     // Shopping item operations (check before regular task)
-    if (trimmed.startsWith('Create a shopping item:')) {
+    if (trimmed.startsWith('Create an item:') || trimmed.startsWith('Create a shopping item:')) {
+      // Normalize "Create an item:" to "Create a shopping item:" for parsing
+      const createItemStr = trimmed.startsWith('Create an item:')
+        ? 'Create a shopping item:' + trimmed.slice('Create an item:'.length)
+        : trimmed;
       action = 'create_shopping_item';
       resourceType = 'shopping';
       let category: string | undefined;
       
       // Try format with both folder and category: "Create a shopping item: {item} - on folder: {folder} - category: {category}"
-      const folderAndCategoryMatch = trimmed.match(/^Create a shopping item:\s*(.+?)\s*-\s*on folder:\s*(.+?)\s*-\s*category:\s*(.+)$/i);
+      const folderAndCategoryMatch = createItemStr.match(/^Create a shopping item:\s*(.+?)\s*-\s*on folder:\s*(.+?)\s*-\s*category:\s*(.+)$/i);
       if (folderAndCategoryMatch) {
         taskName = folderAndCategoryMatch[1].trim();
         folderRoute = folderAndCategoryMatch[2].trim();
         category = folderAndCategoryMatch[3].trim();
       } else {
         // Try format with category only: "Create a shopping item: {item} - category: {category}"
-        const categoryOnlyMatch = trimmed.match(/^Create a shopping item:\s*(.+?)\s*-\s*category:\s*(.+)$/i);
+        const categoryOnlyMatch = createItemStr.match(/^Create a shopping item:\s*(.+?)\s*-\s*category:\s*(.+)$/i);
         if (categoryOnlyMatch) {
           taskName = categoryOnlyMatch[1].trim();
           category = categoryOnlyMatch[2].trim();
           folderRoute = undefined;
         } else {
           // Try format with folder only: "Create a shopping item: {item} - on folder: {folder}"
-          const folderOnlyMatch = trimmed.match(/^Create a shopping item:\s*(.+?)\s*-\s*on folder:\s*(.+)$/i);
+          const folderOnlyMatch = createItemStr.match(/^Create a shopping item:\s*(.+?)\s*-\s*on folder:\s*(.+)$/i);
           if (folderOnlyMatch) {
             taskName = folderOnlyMatch[1].trim();
             folderRoute = folderOnlyMatch[2].trim();
           } else {
             // Simple format: "Create a shopping item: {item}"
-            const simpleMatch = trimmed.match(/^Create a shopping item:\s*(.+)$/i);
+            const simpleMatch = createItemStr.match(/^Create a shopping item:\s*(.+)$/i);
             if (simpleMatch) {
               taskName = simpleMatch[1].trim();
               folderRoute = undefined;
