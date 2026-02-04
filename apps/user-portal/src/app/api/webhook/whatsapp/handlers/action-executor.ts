@@ -312,6 +312,39 @@ export class ActionExecutor {
   }
 
   /**
+   * Try to resolve "change to X shirts" / "change to X x shirts" using list context.
+   * Returns ParsedAction for Edit if list was recently shown and item matches; null otherwise.
+   */
+  tryResolveQuantityChange(userText: string): ParsedAction | null {
+    const m = userText.trim().match(/^change\s+to\s+(\d+)\s*(?:x\s+)?(.+?)\.?$/i);
+    if (!m || !m[1] || !m[2]) return null;
+    const newQty = m[1];
+    const itemRef = m[2].trim();
+    if (!itemRef) return null;
+    const context = this.getListContext();
+    if (!context || context.type !== 'shopping' || context.items.length === 0) return null;
+    const itemRefLower = itemRef.toLowerCase();
+    const ctxItem = context.items.find((i) => {
+      const name = (i as { name?: string; description?: string }).name || '';
+      const desc = (i as { name?: string; description?: string }).description || '';
+      const nameLower = name.toLowerCase();
+      const displayBase = desc.match(/^quantity:\s*\d+$/i) ? nameLower : nameLower;
+      return nameLower.includes(itemRefLower) || itemRefLower.includes(nameLower) || displayBase.includes(itemRefLower);
+    });
+    if (!ctxItem?.name) return null;
+    const baseMatch = ctxItem.name.match(/^\d+\s*x\s+(.+)$/i);
+    const baseName = baseMatch ? baseMatch[1].trim() : ctxItem.name;
+    const newName = `${newQty} x ${baseName}`;
+    return {
+      action: 'edit',
+      resourceType: 'shopping',
+      taskName: ctxItem.name,
+      newName,
+      missingFields: [],
+    };
+  }
+
+  /**
    * Normalize recipient name by removing indicator words that signal friend groups/tags
    * Examples: "family friends" → "family", "work contacts" → "work", "everyone in work contact list" → "work"
    */
@@ -1885,7 +1918,19 @@ export class ActionExecutor {
         }
       }
 
-      const item = items.find((i: any) => i.name.toLowerCase() === parsed.taskName!.toLowerCase());
+      // Match by exact name, or by base name (e.g. "Shirts" matches "5 x Shirts", "Shirts - quantity: 5")
+      const searchLower = parsed.taskName!.toLowerCase().trim();
+      const extractBase = (s: string): string => {
+        const m = s.match(/^\d+\s*x\s+(.+)$/i);
+        return m ? m[1].toLowerCase().trim() : s.toLowerCase().trim();
+      };
+      let item = items.find((i: any) => i.name.toLowerCase() === searchLower);
+      if (!item) {
+        item = items.find((i: any) => extractBase(i.name) === searchLower || extractBase(i.name) === extractBase(searchLower));
+      }
+      if (!item) {
+        item = items.find((i: any) => i.name.toLowerCase().includes(searchLower) || searchLower.includes(extractBase(i.name)));
+      }
       
       if (!item) {
         const folderText = parsed.folderRoute ? ` in "${parsed.folderRoute}"` : '';
@@ -1895,13 +1940,16 @@ export class ActionExecutor {
         };
       }
 
-      await updateShoppingListItem(this.db, item.id, this.userId, {
-        name: parsed.newName,
-      });
+      // Normalize "10 x Shirts" to name="Shirts", description="quantity: 10" for consistent display
+      const qtyUpdateMatch = parsed.newName.match(/^(\d+)\s*x\s+(.+)$/i);
+      const updateData = qtyUpdateMatch
+        ? { name: qtyUpdateMatch[2].trim(), description: `quantity: ${qtyUpdateMatch[1]}` }
+        : { name: parsed.newName };
+      await updateShoppingListItem(this.db, item.id, this.userId, updateData);
 
       return {
         success: true,
-        message: `⚠️ *Shopping Item Updated:*\nNew: ${parsed.newName}`,
+        message: `✅ *Item Updated:*\n${qtyUpdateMatch ? `${qtyUpdateMatch[1]} x ${qtyUpdateMatch[2].trim()}` : parsed.newName}`,
       };
     } catch (error) {
       logger.error({ error, itemName: parsed.taskName, userId: this.userId }, 'Failed to edit shopping item');
@@ -4126,22 +4174,26 @@ export class ActionExecutor {
       const displayedItems = items.slice(0, 20);
       displayedItems.forEach((item, index) => {
         const statusIcon = item.status === 'completed' ? '✅' : '⬜';
-        message += `${statusIcon} *${index + 1}.* ${item.name}`;
-        if (item.description) {
-          message += ` - ${item.description}`;
-        }
-        message += '\n';
+        // Display as "5 x Shirts" when description is "quantity: 5", not "Shirts - quantity: 5"
+        const qtyMatch = item.description?.match(/^quantity:\s*(\d+)$/i);
+        const displayLabel = qtyMatch
+          ? `${qtyMatch[1]} x ${item.name}`
+          : item.description
+            ? `${item.name} - ${item.description}`
+            : item.name;
+        message += `${statusIcon} *${index + 1}.* ${displayLabel}\n`;
       });
 
       if (items.length > 20) {
         message += `\n... and ${items.length - 20} more items.`;
       }
 
-      // Store list context for number-based deletion
+      // Store list context for number-based deletion and quantity-change overrides
       this.storeListContext('shopping', displayedItems.map((item, index) => ({
         id: item.id,
         number: index + 1,
         name: item.name,
+        description: item.description,
       })), parsed.folderRoute);
 
       return {

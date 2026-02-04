@@ -1038,6 +1038,25 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Change to X shirts" / "change to X x shirts" - quantity change using list context.
+    if (originalUserText) {
+      const changeQtyMatch = /^change\s+to\s+\d+\s*(?:x\s+)?.+\.?$/i.test(originalUserText.trim());
+      if (changeQtyMatch) {
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const parsed = executor.tryResolveQuantityChange(originalUserText);
+        if (parsed) {
+          const tz = userTimezone || 'Africa/Johannesburg';
+          const result = await executor.executeAction(parsed, tz);
+          if (result.message.trim().length > 0) {
+            await whatsappService.sendTextMessage(recipient, result.message);
+            logOutgoingMessageNonBlocking(db, recipient, userId, result.message);
+            logger.info({ userId, originalUserText, taskName: parsed.taskName, newName: parsed.newName }, 'Change-quantity override');
+            return;
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show all items" / "list all items" - list items, NOT files. AI sometimes routes to List files.
     if (originalUserText && /^(?:show|list|display)\s+(?:me\s+)?(?:all\s+)?items\.?$/i.test(originalUserText.trim())) {
       const executor = new ActionExecutor(db, userId, whatsappService, recipient);
