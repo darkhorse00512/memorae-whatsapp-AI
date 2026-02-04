@@ -60,7 +60,6 @@ import {
   getUserShoppingListItems,
   updateShoppingListItem,
   deleteShoppingListItem,
-  toggleShoppingListItemStatus,
   getUserShoppingListFolders,
   createShoppingListFolder,
   updateShoppingListFolder,
@@ -3107,7 +3106,18 @@ export class ActionExecutor {
     }
 
     let items = await getUserShoppingListItems(this.db, this.userId, { folderId });
-    const item = items.find((i) => i.name.toLowerCase() === parsed.taskName!.toLowerCase());
+    const searchLower = parsed.taskName!.toLowerCase().trim();
+    const extractBase = (s: string): string => {
+      const m = s.match(/^\d+\s*x\s+(.+)$/i);
+      return m ? m[1].toLowerCase().trim() : s.toLowerCase().trim();
+    };
+    let item = items.find((i: any) => i.name.toLowerCase() === searchLower);
+    if (!item) {
+      item = items.find((i: any) => extractBase(i.name) === searchLower || extractBase(i.name) === extractBase(searchLower));
+    }
+    if (!item) {
+      item = items.find((i: any) => i.name.toLowerCase().includes(searchLower) || searchLower.includes(extractBase(i.name)));
+    }
     
     if (!item) {
       const folderText = parsed.folderRoute ? ` in "${parsed.folderRoute}"` : '';
@@ -3118,16 +3128,19 @@ export class ActionExecutor {
     }
 
     try {
-      await toggleShoppingListItemStatus(this.db, item.id, this.userId);
-      const newStatus = item.status === 'open' ? 'completed' : 'open';
+      if (item.status === 'completed') {
+        return {
+          success: true,
+          message: `This item has already been completed.`,
+        };
+      }
+      await updateShoppingListItem(this.db, item.id, this.userId, { status: 'completed' });
       return {
         success: true,
-        message: newStatus === 'completed' 
-          ? `✅ *Item Completed:*\n${item.name}`
-          : `📝 *Item Reopened:*\n${item.name}`,
+        message: `✅ *Item Completed:*\n${item.name}`,
       };
     } catch (error) {
-      logger.error({ error, itemId: item.id, userId: this.userId }, 'Failed to toggle shopping list item status');
+      logger.error({ error, itemId: item.id, userId: this.userId }, 'Failed to complete shopping list item');
       return {
         success: false,
         message: `I'm sorry, I couldn't update the item "${parsed.taskName}". Please try again.`,
