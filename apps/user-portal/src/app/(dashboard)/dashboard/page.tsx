@@ -2026,7 +2026,7 @@ export default function DashboardPage() {
                 </button>
                   </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col lg:flex-row w-full gap-2">
                     {scheduledEvents.length === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <p className="text-sm text-gray-500">No upcoming events</p>
@@ -2081,7 +2081,7 @@ export default function DashboardPage() {
                 </button>
                   </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col lg:flex-row w-full gap-2">
                     {activeReminders.length === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <p className="text-sm text-gray-500">No active reminders</p>
@@ -3442,7 +3442,7 @@ function EventCard({ borderColor, bgColor, event, onClick, onEdit, onDelete }: {
 
   return (
     <div 
-      className="flex justify-between items-start p-4 rounded-xl border shadow-[0_2px_24px_0_rgba(0,0,0,0.05)] cursor-pointer" 
+      className="flex w-full justify-between items-start p-4 rounded-xl border shadow-[0_2px_24px_0_rgba(0,0,0,0.05)] cursor-pointer" 
       style={{ borderColor, background: bgColor }}
       onClick={handleCardClick}
     >
@@ -3550,7 +3550,7 @@ function ReminderCard({ reminder, subtitle, onClick }: { reminder: any; subtitle
   const duration = "1 hour 30 minutes";
 
   return (
-    <div className="flex justify-between items-center px-4 py-3 rounded-2xl border border-[#F1F1F1] bg-white cursor-pointer" onClick={onClick}>
+    <div className="flex w-full justify-between items-center px-4 py-3 rounded-2xl border border-[#F1F1F1] bg-white cursor-pointer" onClick={onClick}>
       <div className="flex flex-col gap-2">
         <div className="text-[14px] font-semibold leading-[130%] text-[#1D1D1B]">
           {reminder.title || "Weekly Shop"}
