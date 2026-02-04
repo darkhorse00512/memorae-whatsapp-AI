@@ -1962,14 +1962,14 @@ export default function DashboardPage() {
 
           <div className="flex flex-col lg:flex-row gap-2">
           {/* Recent List Items */}
-          <div className="mt-6">
+          <div className="mt-6 w-full">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+              <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                 Recent List Items
               </h2>
               <button
                 onClick={() => router.push("/lists")}
-                className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
               >
                 <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
               </button>
@@ -2014,14 +2014,14 @@ export default function DashboardPage() {
 
           {/* Next Events */}
               {shouldShowEvents && (
-            <div className="mt-6">
+            <div className="mt-6 w-full">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+                <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                   Next Events
                 </h2>
                 <button
                   onClick={() => router.push("/calendars")}
-                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
                 >
                   <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
                 </button>
@@ -2069,14 +2069,14 @@ export default function DashboardPage() {
 
           {/* Next Reminders */}
               {shouldShowReminders && (
-            <div className="mt-6">
+            <div className="mt-6 w-full">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-[16px] font-semibold leading-[130%] text-black">
+                <h2 className="text-[16px] font-semibold leading-[130%] text-black pl-2">
                   Next Reminders
                 </h2>
                 <button
                   onClick={() => router.push("/reminders")}
-                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white"
+                  className="px-2 py-2 rounded-lg border border-[#F1F1F1] bg-white pr-2"
                 >
                   <span className="text-[14px] font-medium text-[#1D2228]">View All</span>
                 </button>
