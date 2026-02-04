@@ -36,6 +36,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FALLBACK_PLANS, getFallbackPlanById, toDisplayPlan } from "@/utils/plans";
 import type { DisplayPlan, PlanRecordLike } from "@/utils/plans";
+import { getPlanTier } from "@imaginecalendar/database/queries";
 import { Switch } from "@imaginecalendar/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@imaginecalendar/ui/radio-group";
 import { cn } from "@imaginecalendar/ui/cn";
@@ -187,17 +188,21 @@ export default function BillingPage() {
   const plansQueryOptions = trpc.plans.listActive.queryOptions();
   const plansQuery = useQuery(plansQueryOptions);
 
-  const plans = useMemo<DisplayPlan[]>(() => {
+  // Raw plan records for metadata access
+  const rawPlans = useMemo<PlanRecordLike[]>(() => {
     const candidateData = plansQuery.data;
-    const source: PlanRecordLike[] = USE_DB_PLANS && Array.isArray(candidateData) && candidateData.length > 0
+    return USE_DB_PLANS && Array.isArray(candidateData) && candidateData.length > 0
       ? (candidateData as PlanRecordLike[])
       : FALLBACK_PLANS;
+  }, [plansQuery.data]);
 
-    return source
+  // Display plans for UI
+  const plans = useMemo<DisplayPlan[]>(() => {
+    return rawPlans
       .map((plan) => toDisplayPlan(plan))
       .filter((plan) => Boolean(plan.id))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-  }, [plansQuery.data]);
+  }, [rawPlans]);
 
   const planMap = useMemo(() => new Map(plans.map((plan) => [plan.id, plan])), [plans]);
 
@@ -594,9 +599,58 @@ export default function BillingPage() {
     }
   }, [searchParams, router, toast]);
 
-  const currentPlanId = subscription?.plan ?? plans[0]?.id ?? "trial";
-  const fallbackPlan = getFallbackPlanById(currentPlanId);
-  const currentPlan = planMap.get(currentPlanId) ?? (fallbackPlan ? toDisplayPlan(fallbackPlan) : undefined);
+  // Find the current plan using the same logic as usePlanLimits
+  // Try to get the plan from active plans first (using raw plans for metadata)
+  let currentPlanRecord = rawPlans.find(p => p.id === subscription?.plan);
+  
+  // If plan not found in active plans but we have a subscription, try to fetch it directly
+  const planId = subscription?.plan;
+  const { data: planById } = useQuery({
+    ...trpc.plans.get.queryOptions({ id: planId || '' }),
+    enabled: !!planId && !currentPlanRecord && !plansQuery.isLoading,
+    retry: false, // Don't retry if plan not found
+  });
+  
+  // Use the plan from direct fetch if we couldn't find it in active plans
+  if (!currentPlanRecord && planById) {
+    currentPlanRecord = planById;
+  }
+  
+  // Get metadata and determine tier
+  const metadata = (currentPlanRecord?.metadata as Record<string, unknown> | null) || null;
+  let tier = getPlanTier(metadata);
+  
+  // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+  // This handles beta users correctly
+  if (tier === 'free' && subscription?.plan) {
+    const subPlanId = subscription.plan;
+    if (subPlanId === 'beta') {
+      tier = 'beta';
+    } else if (subPlanId.startsWith('silver')) {
+      tier = 'silver';
+    } else if (subPlanId.startsWith('gold')) {
+      tier = 'gold';
+    }
+  }
+  
+  // Determine the correct plan ID to use for display
+  // Use subscription.plan if available, otherwise fall back to free plan
+  const currentPlanId = subscription?.plan ?? plans.find(p => p.id === 'free')?.id ?? plans[0]?.id ?? "free";
+  
+  // Get the current plan for display
+  // First try to find it in the planMap (from active plans)
+  // If not found, try to convert currentPlanRecord to DisplayPlan
+  // Finally, fall back to fallback plan
+  let currentPlan = planMap.get(currentPlanId);
+  if (!currentPlan && currentPlanRecord) {
+    // Convert the fetched plan record to DisplayPlan
+    currentPlan = toDisplayPlan(currentPlanRecord);
+  }
+  if (!currentPlan) {
+    const fallbackPlan = getFallbackPlanById(currentPlanId);
+    currentPlan = fallbackPlan ? toDisplayPlan(fallbackPlan) : undefined;
+  }
+  
   const isOnTrial = currentPlan?.isTrial ?? false;
   const statusBadge = getStatusBadgeProps(
     isOnTrial ? 'trial' :
