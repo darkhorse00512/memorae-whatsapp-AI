@@ -111,6 +111,9 @@ export function UserAvatarMenu() {
                 fill
                 className="object-cover"
                 unoptimized
+                onError={(e) => {
+                  console.error("Avatar image failed to load in header:", avatarUrl, e);
+                }}
               />
             </div>
           ) : (
