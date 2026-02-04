@@ -1960,6 +1960,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          <div className="flex flex-col lg:flex-row gap-2">
           {/* Recent List Items */}
           <div className="mt-6">
             <div className="flex justify-between items-center mb-4">
@@ -2102,6 +2103,7 @@ export default function DashboardPage() {
                   </div>
                   </div>
           )}
+          </div>
         </div>
       </div>
 
