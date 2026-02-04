@@ -1909,6 +1909,15 @@ export default function DashboardPage() {
               onClick={() => router.push("/calendars")}
               />
               <StatCard
+                number={totalShoppingListItems.toString()}
+                label="Active List Items"
+                iconBg="#F2FFF4"
+                borderColor="#ECFCEE"
+                blurColor="#C4FFCC"
+                icon={<ShoppingCartIcon />}
+                onClick={() => router.push("/lists")}
+              />
+              <StatCard
                 number={totalActiveReminders.toString()}
                 label="Todays Reminders"
                 iconBg="#F2FBFF"
@@ -1919,17 +1928,8 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* Second Row */}
+            {/* Third Row */}
             <div className="flex gap-2">
-              <StatCard
-                number={totalShoppingListItems.toString()}
-                label="Active List Items"
-                iconBg="#F2FFF4"
-                borderColor="#ECFCEE"
-                blurColor="#C4FFCC"
-                icon={<ShoppingCartIcon />}
-                onClick={() => router.push("/lists")}
-              />
               <StatCard
                 number={birthdaysToday.toString()}
                 label="Birthdays Today"
@@ -1939,10 +1939,6 @@ export default function DashboardPage() {
                 icon={<CakeIcon />}
                 onClick={() => router.push("/reminders?dateFilter=today&category=Birthdays")}
               />
-            </div>
-
-            {/* Third Row */}
-            <div className="flex gap-2">
               <StatCard
                 number={totalFriends.toString()}
                 label="Friends Added"
