@@ -178,9 +178,11 @@ export default function ProfilePage() {
       reset(formData, { keepDefaultValues: false });
       
       // Set avatar preview based on user's avatar URL
-      if (user.avatarUrl && user.avatarUrl.trim() !== "") {
+      // Only show preview if avatarUrl exists and is not null/empty
+      if (user.avatarUrl && user.avatarUrl !== null && user.avatarUrl.trim() !== "") {
         setAvatarPreview(user.avatarUrl);
       } else {
+        // avatarUrl is null or empty - show initials
         setAvatarPreview(null);
       }
       
@@ -214,9 +216,11 @@ export default function ProfilePage() {
   // Sync avatar preview when user data changes (after mutation completes)
   useEffect(() => {
     if (user) {
-      if (user.avatarUrl && user.avatarUrl.trim() !== "") {
+      // Only show preview if avatarUrl exists and is not null/empty
+      if (user.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "") {
         setAvatarPreview(user.avatarUrl);
       } else {
+        // avatarUrl is null or empty - show initials
         setAvatarPreview(null);
       }
     }
@@ -234,12 +238,12 @@ export default function ProfilePage() {
         });
         
         // Update avatar preview immediately based on what was sent
-        // If avatarUrl is in variables, use it (even if undefined, meaning removed)
+        // If avatarUrl is in variables, use it (null means removed)
         if ('avatarUrl' in variables) {
-          if (variables.avatarUrl && variables.avatarUrl.trim() !== "") {
+          if (variables.avatarUrl && variables.avatarUrl !== null && typeof variables.avatarUrl === 'string' && variables.avatarUrl.trim() !== "") {
             setAvatarPreview(variables.avatarUrl);
           } else {
-            // avatarUrl was explicitly set to undefined or empty, meaning removed
+            // avatarUrl was explicitly set to null, meaning removed - show initials
             setAvatarPreview(null);
           }
         }
@@ -350,7 +354,7 @@ export default function ProfilePage() {
   const handleRemoveAvatar = () => {
     setAvatarPreview(null);
     setSelectedAvatarFile(null);
-    // Set to empty string so it gets converted to undefined in mutation
+    // Set to empty string - will be converted to null in mutation
     setValue("avatarUrl", "", { shouldValidate: true, shouldDirty: true });
     // Also clear the file input
     const fileInput = document.getElementById("avatar-upload") as HTMLInputElement;
@@ -365,16 +369,39 @@ export default function ProfilePage() {
   };
 
   // Get user initials for avatar fallback
+  // Use first letter of firstName + first letter of lastName
   const getInitials = () => {
     if (!user) return "U";
-    const name = user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.firstName || user.name || user.email || "User";
-    const parts = name.split(" ");
-    if (parts.length >= 2 && parts[0] && parts[1]) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    
+    // Use firstName and lastName directly
+    if (user.firstName && user.lastName) {
+      const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+      const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+      if (firstInitial && lastInitial) {
+        return `${firstInitial}${lastInitial}`;
+      }
     }
-    return name.substring(0, 2).toUpperCase();
+    
+    // Fallback: use firstName only
+    if (user.firstName && user.firstName.trim().length > 0) {
+      return user.firstName.trim()[0].toUpperCase();
+    }
+    
+    // Fallback: use name field (deprecated)
+    if (user.name && user.name.trim().length > 0) {
+      const parts = user.name.trim().split(" ");
+      if (parts.length >= 2 && parts[0] && parts[1]) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      }
+      return user.name.trim().substring(0, 2).toUpperCase();
+    }
+    
+    // Fallback: use email
+    if (user.email && user.email.trim().length > 0) {
+      return user.email.trim()[0].toUpperCase();
+    }
+    
+    return "U";
   };
 
   // Generate a consistent color based on user ID
@@ -408,8 +435,11 @@ export default function ProfilePage() {
       return;
     }
 
-    // Prepare data for mutation - convert empty strings to undefined for optional fields
-    const avatarUrlValue = values.avatarUrl && values.avatarUrl.trim() !== "" ? values.avatarUrl.trim() : undefined;
+    // Prepare data for mutation - convert empty strings to null/undefined for optional fields
+    // For avatarUrl: use null when removed (not undefined) to explicitly clear it in the database
+    const avatarUrlValue = values.avatarUrl && values.avatarUrl.trim() !== "" 
+      ? values.avatarUrl.trim() 
+      : null; // Use null instead of undefined to explicitly clear the field
     
     const mutationData: any = {
       firstName: values.firstName,
@@ -422,7 +452,7 @@ export default function ProfilePage() {
       birthday: values.birthday || undefined,
       timezone: values.timezone,
       utcOffset: values.utcOffset,
-      // Always include avatarUrl in mutation data (even if undefined) to ensure it's updated/cleared
+      // Always include avatarUrl in mutation data (null when removed, URL when set)
       avatarUrl: avatarUrlValue,
     };
 
@@ -495,7 +525,7 @@ export default function ProfilePage() {
               <div className="flex items-center gap-4">
                 {/* Avatar Display */}
                 <div className="relative">
-                  {avatarPreview && avatarPreview.trim() !== "" ? (
+                  {avatarPreview && avatarPreview !== null && typeof avatarPreview === 'string' && avatarPreview.trim() !== "" ? (
                     <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
                       <Image
                         src={avatarPreview}

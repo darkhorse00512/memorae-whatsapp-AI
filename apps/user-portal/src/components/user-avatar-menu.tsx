@@ -28,18 +28,39 @@ export function UserAvatarMenu() {
   };
 
   // Get user initials for avatar
+  // Use first letter of firstName + first letter of lastName
   const getInitials = () => {
     if (!user) return "U";
     
-    const name = user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.firstName || user.name || user.email || "User";
-    const parts = name.split(" ");
-    
-    if (parts.length >= 2 && parts[0] && parts[1]) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    // Use firstName and lastName directly
+    if (user.firstName && user.lastName) {
+      const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+      const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+      if (firstInitial && lastInitial) {
+        return `${firstInitial}${lastInitial}`;
+      }
     }
-    return name.substring(0, 2).toUpperCase();
+    
+    // Fallback: use firstName only
+    if (user.firstName && user.firstName.trim().length > 0) {
+      return user.firstName.trim()[0].toUpperCase();
+    }
+    
+    // Fallback: use name field (deprecated)
+    if (user.name && user.name.trim().length > 0) {
+      const parts = user.name.trim().split(" ");
+      if (parts.length >= 2 && parts[0] && parts[1]) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+      }
+      return user.name.trim().substring(0, 2).toUpperCase();
+    }
+    
+    // Fallback: use email
+    if (user.email && user.email.trim().length > 0) {
+      return user.email.trim()[0].toUpperCase();
+    }
+    
+    return "U";
   };
 
   // Generate a consistent color based on user ID
@@ -82,7 +103,7 @@ export function UserAvatarMenu() {
           className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50"
           aria-label="User menu"
         >
-          {avatarUrl ? (
+          {avatarUrl && avatarUrl !== null && typeof avatarUrl === 'string' && avatarUrl.trim() !== "" ? (
             <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0 shadow-sm border-2 border-white/20">
               <Image
                 src={avatarUrl}
