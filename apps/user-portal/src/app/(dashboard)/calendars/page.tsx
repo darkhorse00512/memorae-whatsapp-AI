@@ -718,7 +718,7 @@ function EventCard({
               {displayAttendees.map((attendee: string, idx: number) => (
                 <div
                   key={idx}
-                  className="w-[21px] h-[21px] rounded-full border-2 border-white bg-gray-300 flex items-center justify-center text-[10px] font-medium text-gray-700"
+                  className="w-[21px] h-[21px] rounded-full border-2 border-white bg-blue-500 flex items-center justify-center text-[10px] font-medium text-white"
                 >
                   {getInitials(attendee)}
                 </div>
@@ -3872,7 +3872,24 @@ export default function CalendarsPage() {
                                     <img
                                       src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                       alt={displayName}
-                                      className="h-6 w-6 rounded-full"
+                                      className="h-6 w-6 rounded-full object-cover"
+                                      onError={(e) => {
+                                        // Fallback to initials if image fails to load
+                                        const target = e.currentTarget;
+                                        target.style.display = 'none';
+                                        const parent = target.parentElement;
+                                        if (parent) {
+                                          const fallback = document.createElement('div');
+                                          fallback.className = 'h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center';
+                                          const span = document.createElement('span');
+                                          span.className = 'text-[10px] font-semibold text-white';
+                                          const firstInitial = user.firstName?.[0]?.toUpperCase() || '';
+                                          const lastInitial = user.lastName?.[0]?.toUpperCase() || '';
+                                          span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (user.firstName?.[0]?.toUpperCase() || user.name?.[0]?.toUpperCase() || 'U');
+                                          fallback.appendChild(span);
+                                          parent.appendChild(fallback);
+                                        }
+                                      }}
                                     />
                                   ) : (
                                     <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center">
@@ -4832,11 +4849,34 @@ export default function CalendarsPage() {
                                           <img
                                             src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                             alt={displayName}
-                                            className="h-6 w-6 rounded-full"
+                                            className="h-6 w-6 rounded-full object-cover"
+                                            onError={(e) => {
+                                              // Fallback to initials if image fails to load
+                                              const target = e.currentTarget;
+                                              target.style.display = 'none';
+                                              const parent = target.parentElement;
+                                              if (parent) {
+                                                const fallback = document.createElement('div');
+                                                fallback.className = 'h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center';
+                                                const span = document.createElement('span');
+                                                span.className = 'text-[10px] font-semibold text-white';
+                                                const firstInitial = user.firstName?.[0]?.toUpperCase() || '';
+                                                const lastInitial = user.lastName?.[0]?.toUpperCase() || '';
+                                                span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (user.firstName?.[0]?.toUpperCase() || user.name?.[0]?.toUpperCase() || 'U');
+                                                fallback.appendChild(span);
+                                                parent.appendChild(fallback);
+                                              }
+                                            }}
                                           />
                                         ) : (
-                                          <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center">
-                                            <User className="h-4 w-4 text-gray-500" />
+                                          <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center">
+                                            <span className="text-[10px] font-semibold text-white">
+                                              {(() => {
+                                                const firstInitial = user.firstName?.[0]?.toUpperCase() || '';
+                                                const lastInitial = user.lastName?.[0]?.toUpperCase() || '';
+                                                return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (user.firstName?.[0]?.toUpperCase() || user.name?.[0]?.toUpperCase() || 'U');
+                                              })()}
+                                            </span>
                                           </div>
                                         )}
                                         <div className="flex-1 min-w-0">
@@ -5259,10 +5299,10 @@ export default function CalendarsPage() {
                                 {displayAttendees.map((attendee: string, idx: number) => (
                                   <div
                                     key={idx}
-                                    className="w-[21px] h-[21px] rounded-full border-2 border-white bg-gray-300 flex items-center justify-center text-[10px] font-medium text-gray-700"
-                                  >
-                                    {getInitials(attendee)}
-                                  </div>
+                                  className="w-[21px] h-[21px] rounded-full border-2 border-white bg-blue-500 flex items-center justify-center text-[10px] font-medium text-white"
+                                >
+                                  {getInitials(attendee)}
+                                </div>
                                 ))}
                               </div>
                               {additionalCount > 0 && (
