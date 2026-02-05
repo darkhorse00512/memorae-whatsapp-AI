@@ -637,44 +637,13 @@ export default function FriendsPage() {
     return name.substring(0, 2).toUpperCase();
   };
 
-  // Get avatar color based on name/id
+  // Always use blue background with white text for initials
   const getAvatarColor = (identifier: string) => {
-    if (!identifier) return "bg-green-100";
-    
-    const colors = [
-      "bg-green-100",      // light green
-      "bg-pink-100",       // light pink
-      "bg-yellow-100",     // light beige/yellow
-      "bg-purple-100",     // light purple
-      "bg-blue-100",       // light blue
-      "bg-orange-100",     // light orange
-      "bg-teal-100",       // light teal
-    ];
-    
-    const hash = identifier.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[hash % colors.length];
+    return "bg-blue-500";
   };
 
   const getAvatarTextColor = (bgColor: string) => {
-    if (bgColor.includes("yellow") || bgColor.includes("orange")) {
-      return "text-yellow-800";
-    }
-    if (bgColor.includes("green")) {
-      return "text-green-800";
-    }
-    if (bgColor.includes("pink")) {
-      return "text-pink-800";
-    }
-    if (bgColor.includes("purple")) {
-      return "text-purple-800";
-    }
-    if (bgColor.includes("blue")) {
-      return "text-blue-800";
-    }
-    if (bgColor.includes("teal")) {
-      return "text-teal-800";
-    }
-    return "text-gray-800";
+    return "text-white";
   };
 
   const isLoading = isLoadingAddresses;
