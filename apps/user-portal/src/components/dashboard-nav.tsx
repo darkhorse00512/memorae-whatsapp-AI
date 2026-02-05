@@ -93,7 +93,7 @@ export function DashboardNav() {
           <div className="flex-shrink-0">
             <Link href="/dashboard">
               <Image
-                src="/crack-on-logo.png"
+                src="/crackon.webp"
                 alt="CrackOn"
                 width={140}
                 height={35}
@@ -101,7 +101,7 @@ export function DashboardNav() {
                 priority
               />
               <Image
-                src="/crack-on-logo.png"
+                src="/crackon.webp"
                 alt="CrackOn"
                 width={120}
                 height={30}

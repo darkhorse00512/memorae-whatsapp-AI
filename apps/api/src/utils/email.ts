@@ -389,7 +389,7 @@ function getWelcomeEmailTemplate(fullName: string): string {
   <div class="email-container">
     <!-- Header -->
     <div class="header">
-      <img src="https://dashboard.crackon.ai/crack-on-logo.png" alt="CrackOn Logo" class="logo" />
+      <img src="https://dashboard.crackon.ai/crackon.webp" alt="CrackOn Logo" class="logo" />
       <h1 class="header-title">Welcome to CrackOn!</h1>
     </div>
 
@@ -842,7 +842,7 @@ function getSubscriptionEmailTemplate({
   <div class="email-container">
     <!-- Header -->
     <div class="header">
-      <img src="https://dashboard.crackon.ai/crack-on-logo.png" alt="CrackOn Logo" class="logo" />
+      <img src="https://dashboard.crackon.ai/crackon.webp" alt="CrackOn Logo" class="logo" />
       <h1 class="header-title">${isNewSubscription ? 'Subscription Confirmed!' : 'Subscription Updated!'}</h1>
     </div>
 
@@ -1463,7 +1463,7 @@ function getShareNotificationEmailTemplate({
     <div class="email-container">
       <!-- Header -->
       <div class="header">
-        <img src="https://dashboard.crackon.ai/crack-on-logo.png" alt="CrackOn Logo" class="logo" />
+        <img src="https://dashboard.crackon.ai/crackon.webp" alt="CrackOn Logo" class="logo" />
         <h1 class="header-title">New Share Notification</h1>
       </div>
 

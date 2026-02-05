@@ -35,7 +35,7 @@ export function AdminHeader() {
           <div className="flex-shrink-0">
             <Link href="/dashboard" className="flex items-center gap-3">
               <Image
-                src="/crack-on-logo.png"
+                src="/crackon.webp"
                 alt="CrackOn Admin"
                 width={140}
                 height={35}
@@ -43,7 +43,7 @@ export function AdminHeader() {
                 priority
               />
               <Image
-                src="/crack-on-logo.png"
+                src="/crackon.webp"
                 alt="CrackOn Admin"
                 width={120}
                 height={30}
