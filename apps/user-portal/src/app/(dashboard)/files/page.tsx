@@ -1186,21 +1186,6 @@ export default function FilesPage() {
                                         {shares.slice(0, 2).map((share: any, idx: number) => {
                                           const user = share.sharedWithUser;
                                           if (!user) return null;
-                                          // Always use firstName + lastName for initials
-                                          const getInitials = () => {
-                                            if (user.firstName && user.lastName) {
-                                              const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
-                                              const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
-                                              if (firstInitial && lastInitial) {
-                                                return `${firstInitial}${lastInitial}`;
-                                              }
-                                            }
-                                            // Fallback: use firstName only
-                                            if (user.firstName && user.firstName.trim().length > 0) {
-                                              return user.firstName.trim()[0].toUpperCase();
-                                            }
-                                            return "U";
-                                          };
                                           return (
                                             <div
                                               key={share.id}
@@ -1221,7 +1206,7 @@ export default function FilesPage() {
                                                     if (parent) {
                                                       const fallback = document.createElement('div');
                                                       fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                                      fallback.textContent = getInitials();
+                                                      fallback.textContent = getUserInitials(user);
                                                       parent.appendChild(fallback);
                                                     }
                                                   }}
@@ -1231,7 +1216,7 @@ export default function FilesPage() {
                                                   "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                                   getAvatarColor(user.id)
                                                 )}>
-                                                  {getInitials()}
+                                                  {getUserInitials(user)}
                                                 </div>
                                               )}
                                             </div>
@@ -1425,21 +1410,6 @@ export default function FilesPage() {
                                       {shares.slice(0, 2).map((share: any, idx: number) => {
                                         const user = share.sharedWithUser;
                                         if (!user) return null;
-                                        // Always use firstName + lastName for initials
-                                        const getInitials = () => {
-                                          if (user.firstName && user.lastName) {
-                                            const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
-                                            const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
-                                            if (firstInitial && lastInitial) {
-                                              return `${firstInitial}${lastInitial}`;
-                                            }
-                                          }
-                                          // Fallback: use firstName only
-                                          if (user.firstName && user.firstName.trim().length > 0) {
-                                            return user.firstName.trim()[0].toUpperCase();
-                                          }
-                                          return "U";
-                                        };
                                         return (
                                           <div
                                             key={share.id}
@@ -1460,7 +1430,7 @@ export default function FilesPage() {
                                                   if (parent) {
                                                     const fallback = document.createElement('div');
                                                     fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                                    fallback.textContent = getInitials();
+                                                    fallback.textContent = getUserInitials(user);
                                                     parent.appendChild(fallback);
                                                   }
                                                 }}
@@ -1470,7 +1440,7 @@ export default function FilesPage() {
                                                 "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                                 getAvatarColor(user.id)
                                               )}>
-                                                {getInitials()}
+                                                {getUserInitials(user)}
                                               </div>
                                             )}
                                           </div>
@@ -1597,21 +1567,6 @@ export default function FilesPage() {
                                         {shares.slice(0, 2).map((share: any, idx: number) => {
                                           const user = share.sharedWithUser;
                                           if (!user) return null;
-                                          // Always use firstName + lastName for initials
-                                          const getInitials = () => {
-                                            if (user.firstName && user.lastName) {
-                                              const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
-                                              const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
-                                              if (firstInitial && lastInitial) {
-                                                return `${firstInitial}${lastInitial}`;
-                                              }
-                                            }
-                                            // Fallback: use firstName only
-                                            if (user.firstName && user.firstName.trim().length > 0) {
-                                              return user.firstName.trim()[0].toUpperCase();
-                                            }
-                                            return "U";
-                                          };
                                           return (
                                             <div
                                               key={share.id}
@@ -1632,7 +1587,7 @@ export default function FilesPage() {
                                                     if (parent) {
                                                       const fallback = document.createElement('div');
                                                       fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                                      fallback.textContent = getInitials();
+                                                      fallback.textContent = getUserInitials(user);
                                                       parent.appendChild(fallback);
                                                     }
                                                   }}
@@ -1642,7 +1597,7 @@ export default function FilesPage() {
                                                   "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                                   getAvatarColor(user.id)
                                                 )}>
-                                                  {getInitials()}
+                                                  {getUserInitials(user)}
                                                 </div>
                                               )}
                                             </div>
@@ -1781,21 +1736,6 @@ export default function FilesPage() {
                                 {folderShares.slice(0, 2).map((share: any, idx: number) => {
                                   const sharedUser = share.sharedWithUser;
                                   if (!sharedUser) return null;
-                                  // Always use firstName + lastName for initials
-                                  const getInitials = () => {
-                                    if (sharedUser.firstName && sharedUser.lastName) {
-                                      const firstInitial = sharedUser.firstName.trim()[0]?.toUpperCase() || "";
-                                      const lastInitial = sharedUser.lastName.trim()[0]?.toUpperCase() || "";
-                                      if (firstInitial && lastInitial) {
-                                        return `${firstInitial}${lastInitial}`;
-                                      }
-                                    }
-                                    // Fallback: use firstName only
-                                    if (sharedUser.firstName && sharedUser.firstName.trim().length > 0) {
-                                      return sharedUser.firstName.trim()[0].toUpperCase();
-                                    }
-                                    return "U";
-                                  };
                                   return (
                                     <div
                                       key={share.id}
@@ -1816,7 +1756,7 @@ export default function FilesPage() {
                                             if (parent) {
                                               const fallback = document.createElement('div');
                                               fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                              fallback.textContent = getInitials();
+                                              fallback.textContent = getUserInitials(sharedUser);
                                               parent.appendChild(fallback);
                                             }
                                           }}
@@ -1826,7 +1766,7 @@ export default function FilesPage() {
                                           "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                           getAvatarColor(sharedUser.id)
                                         )}>
-                                          {getInitials()}
+                                          {getUserInitials(sharedUser)}
                                         </div>
                                       )}
                                     </div>
