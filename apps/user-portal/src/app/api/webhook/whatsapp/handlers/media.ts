@@ -382,8 +382,24 @@ export async function handleMediaMessage(
     if (subscription?.plan) {
       const plan = await getPlanById(db, subscription.plan);
       const metadata = (plan?.metadata as Record<string, unknown> | null) || null;
-      const tier = getPlanTier(metadata);
       
+      // Get tier from metadata, but fallback to plan ID if metadata doesn't have tier
+      let tier = getPlanTier(metadata);
+      // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+      // This handles beta users correctly
+      if (tier === 'free' && subscription.plan) {
+        const planId = subscription.plan;
+        if (planId === 'beta') {
+          tier = 'beta';
+        } else if (planId.startsWith('silver')) {
+          tier = 'silver';
+        } else if (planId.startsWith('gold')) {
+          tier = 'gold';
+        }
+      }
+      
+      // Only block file uploads for free tier users
+      // Beta, silver/pro, and gold users can upload files (with storage limits for beta/silver)
       if (tier === 'free') {
         logger.info(
           {
@@ -394,17 +410,41 @@ export async function handleMediaMessage(
           'File upload blocked for free plan user'
         );
         
-        await whatsappService.sendTextMessage(
-          message.from,
-          "📁 *File Upload Not Available*\n\nFile uploads are only available for Pro and Gold plans. Please upgrade your plan to upload files via WhatsApp.\n\nYou can upgrade at: " + (process.env.NEXT_PUBLIC_APP_URL || 'https://app.imaginecalendar.com') + "/billing"
-        );
-
-        await logOutgoingWhatsAppMessage(db, {
-          whatsappNumberId: whatsappNumber.id,
-          userId: whatsappNumber.userId,
-          messageType: 'text',
-          messageContent: 'File upload blocked - free plan limitation',
-        });
+        // Send button message instead of plain text
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dashboard.crackon.ai';
+        const billingUrl = `${appUrl}/billing`;
+        const messageBody = "📁 *File Upload Not Available*\n\nFile uploads are only available for Pro and Gold plans. Please upgrade your plan to upload files via WhatsApp.";
+        
+        try {
+          await whatsappService.sendCTAButtonMessage(message.from, {
+            bodyText: messageBody,
+            buttonText: 'Upgrade Now',
+            buttonUrl: billingUrl,
+          });
+          
+          // Log button message
+          await logOutgoingWhatsAppMessage(db, {
+            whatsappNumberId: whatsappNumber.id,
+            userId: whatsappNumber.userId,
+            messageType: 'interactive',
+            messageContent: `${messageBody}\n[Button: Upgrade Now]`,
+            isFreeMessage: true,
+          });
+        } catch (buttonError) {
+          logger.warn({ error: buttonError, userId: whatsappNumber.userId }, 'Failed to send file upload limit button message, falling back to text');
+          // Fallback to text message if button fails
+          await whatsappService.sendTextMessage(
+            message.from,
+            messageBody + "\n\nYou can upgrade at: " + billingUrl
+          );
+          
+          await logOutgoingWhatsAppMessage(db, {
+            whatsappNumberId: whatsappNumber.id,
+            userId: whatsappNumber.userId,
+            messageType: 'text',
+            messageContent: 'File upload blocked - free plan limitation',
+          });
+        }
 
         return;
       }
@@ -485,8 +525,23 @@ export async function handleMediaMessage(
       if (subscription?.plan) {
         const plan = await getPlanById(db, subscription.plan);
         const metadata = (plan?.metadata as Record<string, unknown> | null) || null;
-        const tier = getPlanTier(metadata);
         
+        // Get tier from metadata, but fallback to plan ID if metadata doesn't have tier
+        let tier = getPlanTier(metadata);
+        // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+        // This handles beta users correctly
+        if (tier === 'free' && subscription.plan) {
+          const planId = subscription.plan;
+          if (planId === 'beta') {
+            tier = 'beta';
+          } else if (planId.startsWith('silver')) {
+            tier = 'silver';
+          } else if (planId.startsWith('gold')) {
+            tier = 'gold';
+          }
+        }
+        
+        // Check storage limit for Pro and Beta users (2GB)
         if (tier === 'silver' || tier === 'beta') {
           const STORAGE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024; // 2GB
           const currentStorage = await getUserStorageUsed(db, whatsappNumber.userId);

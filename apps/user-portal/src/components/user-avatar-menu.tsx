@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { useTRPC } from "@/trpc/client";
 import { useQuery } from "@tanstack/react-query";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 export function UserAvatarMenu() {
   const { user, isLoaded, signOut } = useAuth();
@@ -83,7 +84,8 @@ export function UserAvatarMenu() {
 
   const userEmail = user?.email || "";
   const userName = user?.firstName || user?.name || "User";
-  const avatarUrl = userData?.avatarUrl;
+  // Convert storage URL to public URL if needed
+  const avatarUrl = convertAvatarUrlToPublic(userData?.avatarUrl);
 
   // Show skeleton loader while loading
   if (!isLoaded) {

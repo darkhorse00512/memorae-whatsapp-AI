@@ -25,6 +25,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@imaginecalendar/ui/use-toast";
 import { useState, useMemo, useEffect } from "react";
 import { cn } from "@imaginecalendar/ui/cn";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 interface ShareDetailsModalProps {
   isOpen: boolean;
@@ -574,12 +575,37 @@ export function ShareDetailsModal({
                           key={friend?.id || user?.id}
                           className="flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors"
                         >
-                          {/* Avatar with initials in pink */}
-                          <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                            <span className="text-sm font-medium text-pink-700">
-                              {initials}
-                            </span>
-                          </div>
+                          {/* Avatar with image or initials */}
+                          {user?.avatarUrl ? (
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                              <img
+                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                alt={displayName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Fallback to initials if image fails to load
+                                  const target = e.currentTarget;
+                                  target.style.display = 'none';
+                                  const parent = target.parentElement;
+                                  if (parent) {
+                                    const fallback = document.createElement('div');
+                                    fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
+                                    const span = document.createElement('span');
+                                    span.className = 'text-sm font-medium text-pink-700';
+                                    span.textContent = initials;
+                                    fallback.appendChild(span);
+                                    parent.appendChild(fallback);
+                                  }
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-pink-700">
+                                {initials}
+                              </span>
+                            </div>
+                          )}
                           
                           {/* Name */}
                           <div className="flex-1 min-w-0">
@@ -743,12 +769,37 @@ export function ShareDetailsModal({
                           key={share.id}
                           className="flex items-center gap-3"
                         >
-                          {/* Avatar with initials in pink */}
-                          <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                            <span className="text-sm font-medium text-pink-700">
-                              {initials}
-                            </span>
-                          </div>
+                          {/* Avatar with image or initials */}
+                          {share.sharedWithUser?.avatarUrl ? (
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                              <img
+                                src={convertAvatarUrlToPublic(share.sharedWithUser.avatarUrl) || ""}
+                                alt={displayName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Fallback to initials if image fails to load
+                                  const target = e.currentTarget;
+                                  target.style.display = 'none';
+                                  const parent = target.parentElement;
+                                  if (parent) {
+                                    const fallback = document.createElement('div');
+                                    fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
+                                    const span = document.createElement('span');
+                                    span.className = 'text-sm font-medium text-pink-700';
+                                    span.textContent = initials;
+                                    fallback.appendChild(span);
+                                    parent.appendChild(fallback);
+                                  }
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-pink-700">
+                                {initials}
+                              </span>
+                            </div>
+                          )}
                           
                           {/* Name */}
                           <div className="flex-1 min-w-0">
@@ -820,12 +871,37 @@ export function ShareDetailsModal({
                             key={user.id}
                             className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50"
                           >
-                            {/* Avatar with initials in pink */}
-                            <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                              <span className="text-sm font-medium text-pink-700">
-                                {initials}
-                              </span>
-                            </div>
+                            {/* Avatar with image or initials */}
+                            {user?.avatarUrl ? (
+                              <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                                <img
+                                  src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                  alt={displayName}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    // Fallback to initials if image fails to load
+                                    const target = e.currentTarget;
+                                    target.style.display = 'none';
+                                    const parent = target.parentElement;
+                                    if (parent) {
+                                      const fallback = document.createElement('div');
+                                      fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
+                                      const span = document.createElement('span');
+                                      span.className = 'text-sm font-medium text-pink-700';
+                                      span.textContent = initials;
+                                      fallback.appendChild(span);
+                                      parent.appendChild(fallback);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
+                                <span className="text-sm font-medium text-pink-700">
+                                  {initials}
+                                </span>
+                              </div>
+                            )}
                             
                             {/* Name */}
                             <div className="flex-1 min-w-0">
