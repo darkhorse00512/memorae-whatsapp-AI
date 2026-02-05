@@ -669,6 +669,7 @@ export async function handleTextMessage(
         // Format and send success message
         if (result.success && result.event) {
           const event = result.event;
+          const fullEvent = event as { conferenceUrl?: string; attendees?: string[] };
           const eventDate = new Date(event.start);
           
           // Get calendar timezone for formatting
@@ -699,11 +700,35 @@ export async function handleTextMessage(
           successMessage += `*Title:* ${event.title || 'Untitled Event'}\n`;
           successMessage += `*Date:* ${eventDateStr}\n`;
           successMessage += `*Time:* ${eventTime}\n`;
-          if (event.location) {
+          if (event.location && event.location.trim()) {
             successMessage += `*Location:* ${event.location}\n`;
+          } else {
+            successMessage += `*Location:* No location\n`;
+          }
+          if (fullEvent.attendees && fullEvent.attendees.length > 0) {
+            const attendeeNames = fullEvent.attendees.map((a: string) => {
+              if (!a.includes('@')) return a;
+              const namePart = a.split('@')[0];
+              return namePart ? namePart.split('.').map((p: string) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ') : a;
+            });
+            successMessage += `*Invited:* ${attendeeNames.join(', ')}\n`;
           }
           
-          await whatsappService.sendTextMessage(recipient, successMessage);
+          // Send with Google Meet button if available
+          if (fullEvent.conferenceUrl) {
+            try {
+              await whatsappService.sendCTAButtonMessage(recipient, {
+                bodyText: successMessage.trim(),
+                buttonText: 'Google Meet',
+                buttonUrl: fullEvent.conferenceUrl,
+              });
+            } catch (btnError) {
+              logger.warn({ error: btnError, userId }, 'Failed to send Google Meet button, falling back to text');
+              await whatsappService.sendTextMessage(recipient, successMessage.trim() + `\n\n🔗 *Link:* ${fullEvent.conferenceUrl}`);
+            }
+          } else {
+            await whatsappService.sendTextMessage(recipient, successMessage.trim());
+          }
         } else {
           await whatsappService.sendTextMessage(
             recipient,
