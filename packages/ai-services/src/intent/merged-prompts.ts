@@ -35,6 +35,12 @@ export function buildMergedWhatsappPrompt(
   const currentDate = options?.currentDate ?? new Date();
   const timezone = options?.timezone ?? DEFAULT_TIMEZONE;
   const currentLabel = formatDateToLocalLabel(currentDate, timezone);
+  // Compute "tomorrow" in user's timezone for explicit date output (avoids AI date miscalculation)
+  const tomorrowDate = new Date(currentDate.getTime() + 24 * 60 * 60 * 1000);
+  const tomorrowDay = parseInt(tomorrowDate.toLocaleDateString('en-US', { day: 'numeric', timeZone: timezone }), 10);
+  const tomorrowMonth = tomorrowDate.toLocaleDateString('en-US', { month: 'long', timeZone: timezone });
+  const tomorrowOrdinal = tomorrowDay > 3 && tomorrowDay < 21 ? 'th' : (tomorrowDay % 10 === 1 ? 'st' : tomorrowDay % 10 === 2 ? 'nd' : tomorrowDay % 10 === 3 ? 'rd' : 'th');
+  const tomorrowLabelShort = `${tomorrowDay}${tomorrowOrdinal} ${tomorrowMonth}`;
   
   // Calculate next week dates (Monday through Sunday) in user's timezone
   // Get current day of week in user's timezone by creating a date string and parsing it
@@ -74,12 +80,12 @@ export function buildMergedWhatsappPrompt(
     targetDate.setDate(currentDate.getDate() + daysUntilNextMonday + i);
     
     // Format date in user's timezone
-    const day = parseInt(targetDate.toLocaleDateString('en-US', { day: 'numeric', timeZone: timezone }));
+    const day = parseInt(targetDate.toLocaleDateString('en-US', { day: 'numeric', timeZone: timezone }), 10);
     const month = targetDate.toLocaleDateString('en-US', { month: 'long', timeZone: timezone });
     const year = targetDate.getFullYear();
     
     const dayName = dayNames[i];
-    nextWeekDates[dayName] = `${day}${ordinalSuffix(day)} ${month} ${year}`;
+    if (dayName) nextWeekDates[dayName] = `${day}${ordinalSuffix(day)} ${month} ${year}`;
   }
   
   const nextWeekDatesText = Object.entries(nextWeekDates)
@@ -188,6 +194,8 @@ export function buildMergedWhatsappPrompt(
     "",
     `IMPORTANT: The current local date and time is: ${currentLabel}`,
     `This string already includes weekday, day, month, year, and time in the user's timezone.`,
+    "",
+    `⚠️ For "tomorrow" in events/reminders: use date: ${tomorrowLabelShort} - NEVER output "date: tomorrow" or relative words in the date field!`,
     "",
     "═══════════════════════════════════════════════════════════════",
     "NEXT WEEK DATES (Pre-calculated for your reference)",
@@ -1746,6 +1754,7 @@ export function buildMergedWhatsappPrompt(
     "     - \"Set a meeting for Friday at 3pm at Home Affairs\" → Create an event: Meeting - date: 24th January - time: 15:00 - location: Home Affairs - calendar: primary",
     "     With Participants:",
     "     - \"Create a meeting with John and Sarah on Tuesday at 2pm\" → Create an event: Meeting - date: 28th January - time: 14:00 - attendees: John, Sarah - calendar: primary",
+    `     - "Office meeting tomorrow at 8am invite all friends" → Create an event: Office meeting - date: ${tomorrowLabelShort} - time: 08:00 - calendar: primary (attendees added automatically)`,
     "     - \"Add a 9am meeting tomorrow with the team\" → Create an event: Meeting with the team - date: 23rd January - time: 09:00 - calendar: primary",
     "     - \"Create event: Call with Michael and Lisa at 3pm today\" → Create an event: Call - date: 22nd January - time: 15:00 - attendees: Michael, Lisa - calendar: primary",
     "     Conversational:",
