@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@imaginecalendar/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@imaginecalendar/ui/command";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -3869,7 +3870,7 @@ export default function CalendarsPage() {
                                 >
                                   {user.avatarUrl ? (
                                     <img
-                                      src={user.avatarUrl}
+                                      src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                       alt={displayName}
                                       className="h-6 w-6 rounded-full"
                                     />
@@ -4823,7 +4824,7 @@ export default function CalendarsPage() {
                                       >
                                         {user.avatarUrl ? (
                                           <img
-                                            src={user.avatarUrl}
+                                            src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                             alt={displayName}
                                             className="h-6 w-6 rounded-full"
                                           />

@@ -36,6 +36,7 @@ import { ShareDetailsModal } from "@/components/share-details-modal";
 import { ProductAutocomplete } from "@/components/product-autocomplete";
 import { usePlanLimits } from "@/hooks/use-plan-limits";
 import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -3653,9 +3654,31 @@ export default function ShoppingListPage() {
                           className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0 focus:outline-none focus:bg-gray-50"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700">
-                              {displayName.charAt(0).toUpperCase()}
-                            </div>
+                            {user?.avatarUrl ? (
+                              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden border border-gray-200">
+                                <img
+                                  src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                  alt={displayName}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    // Fallback to initials if image fails to load
+                                    const target = e.currentTarget;
+                                    target.style.display = 'none';
+                                    const parent = target.parentElement;
+                                    if (parent) {
+                                      const fallback = document.createElement('div');
+                                      fallback.className = 'flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700';
+                                      fallback.textContent = displayName.charAt(0).toUpperCase();
+                                      parent.appendChild(fallback);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700">
+                                {displayName.charAt(0).toUpperCase()}
+                              </div>
+                            )}
                             <div className="flex-1 min-w-0">
                               <div className="text-sm font-medium text-gray-900 truncate">
                                 {displayName}
