@@ -554,17 +554,28 @@ export function ShareDetailsModal({
                         .filter(Boolean)
                         .join(' ') || user.email?.split('@')[0] || "Unknown User";
                       
-                      // Get initials for avatar
-                      const getInitials = (name: string) => {
-                        if (!name) return "U";
-                        const parts = name.split(" ");
+                      // Get initials from firstName + lastName directly
+                      const getInitials = () => {
+                        if (user.firstName && user.lastName) {
+                          const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                          const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                          if (firstInitial && lastInitial) {
+                            return `${firstInitial}${lastInitial}`;
+                          }
+                        }
+                        // Fallback: use firstName only
+                        if (user.firstName && user.firstName.trim().length > 0) {
+                          return user.firstName.trim()[0].toUpperCase();
+                        }
+                        // Fallback: use displayName
+                        const parts = displayName.split(" ");
                         if (parts.length >= 2 && parts[0] && parts[1]) {
                           return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
                         }
-                        return name.substring(0, 2).toUpperCase();
+                        return displayName.substring(0, 2).toUpperCase() || "U";
                       };
                       
-                      const initials = getInitials(displayName);
+                      const initials = getInitials();
                       const existingUserIds = (shares || []).map((s: any) => s?.sharedWithUser?.id).filter(Boolean);
                       const isAlreadyShared = existingUserIds.includes(user?.id);
                       
@@ -735,16 +746,6 @@ export function ShareDetailsModal({
                       }
                     });
 
-                    // Get initials for avatar
-                    const getInitials = (name: string) => {
-                      if (!name) return "U";
-                      const parts = name.split(" ");
-                      if (parts.length >= 2 && parts[0] && parts[1]) {
-                        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-                      }
-                      return name.substring(0, 2).toUpperCase();
-                    };
-
                     if (filteredShares.length === 0) {
                       return (
                         <div className="text-center py-6 text-gray-500">
@@ -758,11 +759,33 @@ export function ShareDetailsModal({
                     }
 
                     return filteredShares.map((share: any) => {
-                      const displayName = [share.sharedWithUser.firstName, share.sharedWithUser.lastName]
+                      const user = share.sharedWithUser;
+                      const displayName = [user.firstName, user.lastName]
                         .filter(Boolean)
-                        .join(' ') || share.sharedWithUser.email?.split('@')[0] || "Unknown User";
+                        .join(' ') || user.email?.split('@')[0] || "Unknown User";
                       
-                      const initials = getInitials(displayName);
+                      // Get initials from firstName + lastName directly
+                      const getInitials = () => {
+                        if (user.firstName && user.lastName) {
+                          const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                          const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                          if (firstInitial && lastInitial) {
+                            return `${firstInitial}${lastInitial}`;
+                          }
+                        }
+                        // Fallback: use firstName only
+                        if (user.firstName && user.firstName.trim().length > 0) {
+                          return user.firstName.trim()[0].toUpperCase();
+                        }
+                        // Fallback: use displayName
+                        const parts = displayName.split(" ");
+                        if (parts.length >= 2 && parts[0] && parts[1]) {
+                          return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+                        }
+                        return displayName.substring(0, 2).toUpperCase() || "U";
+                      };
+                      
+                      const initials = getInitials();
                       
                       return (
                         <div
@@ -852,17 +875,28 @@ export function ShareDetailsModal({
                           .filter(Boolean)
                           .join(' ') || user.email?.split('@')[0] || "Unknown User";
                         
-                        // Get initials for avatar
-                        const getInitials = (name: string) => {
-                          if (!name) return "U";
-                          const parts = name.split(" ");
+                        // Get initials from firstName + lastName directly
+                        const getInitials = () => {
+                          if (user.firstName && user.lastName) {
+                            const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                            const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                            if (firstInitial && lastInitial) {
+                              return `${firstInitial}${lastInitial}`;
+                            }
+                          }
+                          // Fallback: use firstName only
+                          if (user.firstName && user.firstName.trim().length > 0) {
+                            return user.firstName.trim()[0].toUpperCase();
+                          }
+                          // Fallback: use displayName
+                          const parts = displayName.split(" ");
                           if (parts.length >= 2 && parts[0] && parts[1]) {
                             return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
                           }
-                          return name.substring(0, 2).toUpperCase();
+                          return displayName.substring(0, 2).toUpperCase() || "U";
                         };
                         
-                        const initials = getInitials(displayName);
+                        const initials = getInitials();
                         const existingUserIds = shares.map((s: any) => s.sharedWithUser.id);
                         const isAlreadyShared = existingUserIds.includes(user.id);
                         
@@ -885,9 +919,9 @@ export function ShareDetailsModal({
                                     const parent = target.parentElement;
                                     if (parent) {
                                       const fallback = document.createElement('div');
-                                      fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
-                                      const span = document.createElement('span');
-                                      span.className = 'text-sm font-medium text-pink-700';
+                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
+                                    const span = document.createElement('span');
+                                    span.className = 'text-sm font-medium text-white';
                                       span.textContent = initials;
                                       fallback.appendChild(span);
                                       parent.appendChild(fallback);
@@ -896,8 +930,8 @@ export function ShareDetailsModal({
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                                <span className="text-sm font-medium text-pink-700">
+                              <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                                <span className="text-sm font-medium text-white">
                                   {initials}
                                 </span>
                               </div>
