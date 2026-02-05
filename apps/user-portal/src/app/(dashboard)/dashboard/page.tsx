@@ -74,6 +74,7 @@ import { cn } from "@imaginecalendar/ui/cn";
 import { startOfDay, endOfDay, isSameDay, format } from "date-fns";
 import { computeNext } from "../reminders/page";
 import { WelcomeModal } from "@/components/welcome-modal";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 // Google Maps component
 declare global {
@@ -2931,7 +2932,7 @@ export default function DashboardPage() {
                                       >
                                         {user.avatarUrl ? (
                                           <img
-                                            src={user.avatarUrl}
+                                            src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                             alt={displayName}
                                             className="h-6 w-6 rounded-full"
                                           />

@@ -25,6 +25,7 @@ import {
 } from "@imaginecalendar/database/constants/onboarding";
 import { format } from "date-fns";
 import { uploadAvatarToCloudflare } from "@/lib/cloudflare-upload";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 // Define the form schema
 const profileSchema = z.object({
@@ -179,7 +180,9 @@ export default function ProfilePage() {
       // Set avatar preview based on user's avatar URL
       // Only show preview if avatarUrl exists and is not null/empty
       if (user.avatarUrl && user.avatarUrl !== null && user.avatarUrl.trim() !== "") {
-        setAvatarPreview(user.avatarUrl);
+        // Convert storage URL to public URL if needed
+        const convertedUrl = convertAvatarUrlToPublic(user.avatarUrl);
+        setAvatarPreview(convertedUrl);
       } else {
         // avatarUrl is null or empty - show initials
         setAvatarPreview(null);
@@ -219,8 +222,9 @@ export default function ProfilePage() {
       // Always sync avatarPreview with user.avatarUrl from database
       // This ensures the display always uses avatar_url as the source of truth
       if (user.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "") {
-        // Update preview to match database avatar_url
-        setAvatarPreview(user.avatarUrl);
+        // Convert storage URL to public URL if needed, then update preview
+        const convertedUrl = convertAvatarUrlToPublic(user.avatarUrl);
+        setAvatarPreview(convertedUrl);
       } else {
         // avatarUrl is null or empty in database - clear preview to show initials
         setAvatarPreview(null);
@@ -238,8 +242,9 @@ export default function ProfilePage() {
         // If avatarUrl is in variables, use it (null means removed)
         if ('avatarUrl' in variables) {
           if (variables.avatarUrl && variables.avatarUrl !== null && typeof variables.avatarUrl === 'string' && variables.avatarUrl.trim() !== "") {
-            // Set preview to the Cloudflare URL immediately
-            setAvatarPreview(variables.avatarUrl);
+            // Convert storage URL to public URL if needed, then set preview
+            const convertedUrl = convertAvatarUrlToPublic(variables.avatarUrl);
+            setAvatarPreview(convertedUrl);
           } else {
             // avatarUrl was explicitly set to null, meaning removed - show initials
             setAvatarPreview(null);
@@ -354,8 +359,9 @@ export default function ProfilePage() {
       // Files page: cloudflareUrl: result.url!
       setValue("avatarUrl", result.url, { shouldValidate: true, shouldDirty: true });
       
-      // Replace temporary preview with Cloudflare URL (same URL format as files page)
-      setAvatarPreview(result.url);
+      // Replace temporary preview with Cloudflare URL (convert storage URL to public URL if needed)
+      const convertedUrl = convertAvatarUrlToPublic(result.url);
+      setAvatarPreview(convertedUrl);
       
       toast({
         title: "Avatar uploaded",
@@ -369,8 +375,9 @@ export default function ProfilePage() {
         description: error instanceof Error ? error.message : "Failed to upload avatar. Please try again.",
         variant: "destructive",
       });
-      // Revert to previous avatar or null
-      setAvatarPreview(user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "" ? user.avatarUrl : null);
+      // Revert to previous avatar or null (convert storage URL to public URL if needed)
+      const previousUrl = user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "" ? user.avatarUrl : null;
+      setAvatarPreview(convertAvatarUrlToPublic(previousUrl));
       setSelectedAvatarFile(null);
     } finally {
       setIsUploadingAvatar(false);
@@ -555,9 +562,12 @@ export default function ProfilePage() {
                   {(() => {
                     // Always use user.avatarUrl from database as primary source (avatar_url field)
                     // avatarPreview is only for temporary preview during upload
-                    const displayUrl = user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== ""
+                    const rawUrl = user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== ""
                       ? user.avatarUrl
                       : (avatarPreview && avatarPreview !== null && typeof avatarPreview === 'string' && avatarPreview.trim() !== "" ? avatarPreview : null);
+                    
+                    // Convert storage URL to public URL if needed
+                    const displayUrl = convertAvatarUrlToPublic(rawUrl);
                     
                     return displayUrl ? (
                       <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
