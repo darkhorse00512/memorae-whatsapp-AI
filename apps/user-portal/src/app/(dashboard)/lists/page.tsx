@@ -1671,22 +1671,9 @@ export default function ShoppingListPage() {
     return displayName.substring(0, 2).toUpperCase();
   };
   
-  // Get avatar color based on user ID
+  // Always use blue background with white text for initials
   const getAvatarColor = (userId: string) => {
-    if (!userId) return "bg-blue-500";
-    
-    const colors = [
-      "bg-blue-500",
-      "bg-purple-500",
-      "bg-green-500",
-      "bg-orange-500",
-      "bg-pink-500",
-      "bg-indigo-500",
-      "bg-teal-500",
-    ];
-    
-    const hash = userId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[hash % colors.length];
+    return "bg-blue-500";
   };
 
   const handleFolderSelect = (folderId: string) => {
@@ -3655,7 +3642,7 @@ export default function ShoppingListPage() {
                         >
                           <div className="flex items-center gap-3">
                             {user?.avatarUrl ? (
-                              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden border border-gray-200">
+                              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden border border-blue-200">
                                 <img
                                   src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                   alt={displayName}
@@ -3667,16 +3654,24 @@ export default function ShoppingListPage() {
                                     const parent = target.parentElement;
                                     if (parent) {
                                       const fallback = document.createElement('div');
-                                      fallback.className = 'flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700';
-                                      fallback.textContent = displayName.charAt(0).toUpperCase();
+                                      fallback.className = 'flex-shrink-0 w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-medium text-white';
+                                      // Get initials from firstName and lastName
+                                      const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                                      const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                                      fallback.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
                                       parent.appendChild(fallback);
                                     }
                                   }}
                                 />
                               </div>
                             ) : (
-                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium text-gray-700">
-                                {displayName.charAt(0).toUpperCase()}
+                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-medium text-white">
+                                {/* Get initials from firstName and lastName */}
+                                {(() => {
+                                  const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                                  const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                                  return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
+                                })()}
                               </div>
                             )}
                             <div className="flex-1 min-w-0">

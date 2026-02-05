@@ -577,7 +577,7 @@ export function ShareDetailsModal({
                         >
                           {/* Avatar with image or initials */}
                           {user?.avatarUrl ? (
-                            <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
                               <img
                                 src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                 alt={displayName}
@@ -589,9 +589,9 @@ export function ShareDetailsModal({
                                   const parent = target.parentElement;
                                   if (parent) {
                                     const fallback = document.createElement('div');
-                                    fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
+                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
                                     const span = document.createElement('span');
-                                    span.className = 'text-sm font-medium text-pink-700';
+                                    span.className = 'text-sm font-medium text-white';
                                     span.textContent = initials;
                                     fallback.appendChild(span);
                                     parent.appendChild(fallback);
@@ -600,8 +600,8 @@ export function ShareDetailsModal({
                               />
                             </div>
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                              <span className="text-sm font-medium text-pink-700">
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-white">
                                 {initials}
                               </span>
                             </div>
@@ -771,7 +771,7 @@ export function ShareDetailsModal({
                         >
                           {/* Avatar with image or initials */}
                           {share.sharedWithUser?.avatarUrl ? (
-                            <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
                               <img
                                 src={convertAvatarUrlToPublic(share.sharedWithUser.avatarUrl) || ""}
                                 alt={displayName}
@@ -783,9 +783,9 @@ export function ShareDetailsModal({
                                   const parent = target.parentElement;
                                   if (parent) {
                                     const fallback = document.createElement('div');
-                                    fallback.className = 'w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0';
+                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
                                     const span = document.createElement('span');
-                                    span.className = 'text-sm font-medium text-pink-700';
+                                    span.className = 'text-sm font-medium text-white';
                                     span.textContent = initials;
                                     fallback.appendChild(span);
                                     parent.appendChild(fallback);
@@ -794,8 +794,8 @@ export function ShareDetailsModal({
                               />
                             </div>
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center flex-shrink-0">
-                              <span className="text-sm font-medium text-pink-700">
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-white">
                                 {initials}
                               </span>
                             </div>
@@ -873,7 +873,7 @@ export function ShareDetailsModal({
                           >
                             {/* Avatar with image or initials */}
                             {user?.avatarUrl ? (
-                              <div className="w-10 h-10 rounded-full overflow-hidden border border-pink-200 flex-shrink-0">
+                              <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
                                 <img
                                   src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
                                   alt={displayName}

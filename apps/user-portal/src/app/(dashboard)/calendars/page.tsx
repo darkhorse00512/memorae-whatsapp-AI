@@ -3875,8 +3875,14 @@ export default function CalendarsPage() {
                                       className="h-6 w-6 rounded-full"
                                     />
                                   ) : (
-                                    <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center">
-                                      <User className="h-4 w-4 text-gray-500" />
+                                    <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center">
+                                      <span className="text-[10px] font-semibold text-white">
+                                        {(() => {
+                                          const firstInitial = user.firstName?.[0]?.toUpperCase() || '';
+                                          const lastInitial = user.lastName?.[0]?.toUpperCase() || '';
+                                          return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (user.firstName?.[0]?.toUpperCase() || user.name?.[0]?.toUpperCase() || 'U');
+                                        })()}
+                                      </span>
                                     </div>
                                   )}
                                   <div className="flex-1 min-w-0">
