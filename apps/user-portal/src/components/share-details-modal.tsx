@@ -666,9 +666,43 @@ export function ShareDetailsModal({
                 {/* Owner Info */}
                 <div className="border rounded-lg p-3 sm:p-4 bg-purple-50 border-purple-200">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
-                      <Users className="h-5 w-5 text-purple-600" />
-                    </div>
+                    {/* Owner Avatar */}
+                    {ownerInfo?.avatarUrl ? (
+                      <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
+                        <img
+                          src={convertAvatarUrlToPublic(ownerInfo.avatarUrl) || ""}
+                          alt={[ownerInfo.firstName, ownerInfo.lastName].filter(Boolean).join(' ') || ownerInfo.email?.split('@')[0] || "Owner"}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            // Fallback to initials if image fails to load
+                            const target = e.currentTarget;
+                            target.style.display = 'none';
+                            const parent = target.parentElement;
+                            if (parent) {
+                              const fallback = document.createElement('div');
+                              fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
+                              const span = document.createElement('span');
+                              span.className = 'text-sm font-medium text-white';
+                              const firstInitial = ownerInfo.firstName?.[0]?.toUpperCase() || '';
+                              const lastInitial = ownerInfo.lastName?.[0]?.toUpperCase() || '';
+                              span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (ownerInfo.firstName?.[0]?.toUpperCase() || ownerInfo.email?.[0]?.toUpperCase() || 'O');
+                              fallback.appendChild(span);
+                              parent.appendChild(fallback);
+                            }
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                        <span className="text-sm font-medium text-white">
+                          {(() => {
+                            const firstInitial = ownerInfo.firstName?.[0]?.toUpperCase() || '';
+                            const lastInitial = ownerInfo.lastName?.[0]?.toUpperCase() || '';
+                            return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : (ownerInfo.firstName?.[0]?.toUpperCase() || ownerInfo.email?.[0]?.toUpperCase() || 'O');
+                          })()}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-gray-900">
                         {[ownerInfo.firstName, ownerInfo.lastName].filter(Boolean).join(' ') || 
