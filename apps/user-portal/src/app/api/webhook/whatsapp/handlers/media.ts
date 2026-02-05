@@ -382,8 +382,24 @@ export async function handleMediaMessage(
     if (subscription?.plan) {
       const plan = await getPlanById(db, subscription.plan);
       const metadata = (plan?.metadata as Record<string, unknown> | null) || null;
-      const tier = getPlanTier(metadata);
       
+      // Get tier from metadata, but fallback to plan ID if metadata doesn't have tier
+      let tier = getPlanTier(metadata);
+      // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+      // This handles beta users correctly
+      if (tier === 'free' && subscription.plan) {
+        const planId = subscription.plan;
+        if (planId === 'beta') {
+          tier = 'beta';
+        } else if (planId.startsWith('silver')) {
+          tier = 'silver';
+        } else if (planId.startsWith('gold')) {
+          tier = 'gold';
+        }
+      }
+      
+      // Only block file uploads for free tier users
+      // Beta, silver/pro, and gold users can upload files (with storage limits for beta/silver)
       if (tier === 'free') {
         logger.info(
           {
@@ -509,8 +525,23 @@ export async function handleMediaMessage(
       if (subscription?.plan) {
         const plan = await getPlanById(db, subscription.plan);
         const metadata = (plan?.metadata as Record<string, unknown> | null) || null;
-        const tier = getPlanTier(metadata);
         
+        // Get tier from metadata, but fallback to plan ID if metadata doesn't have tier
+        let tier = getPlanTier(metadata);
+        // Fallback: if tier is 'free' but plan ID suggests otherwise, infer tier from plan ID
+        // This handles beta users correctly
+        if (tier === 'free' && subscription.plan) {
+          const planId = subscription.plan;
+          if (planId === 'beta') {
+            tier = 'beta';
+          } else if (planId.startsWith('silver')) {
+            tier = 'silver';
+          } else if (planId.startsWith('gold')) {
+            tier = 'gold';
+          }
+        }
+        
+        // Check storage limit for Pro and Beta users (2GB)
         if (tier === 'silver' || tier === 'beta') {
           const STORAGE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024; // 2GB
           const currentStorage = await getUserStorageUsed(db, whatsappNumber.userId);
