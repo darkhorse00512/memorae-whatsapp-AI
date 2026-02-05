@@ -133,6 +133,7 @@ export async function getFileSharedWithMe(db: Database, userId: string) {
             firstName: true,
             lastName: true,
             phone: true,
+            avatarUrl: true,
           },
         },
       },

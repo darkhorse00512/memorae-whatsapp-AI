@@ -135,6 +135,7 @@ export async function getSharedWithMe(db: Database, userId: string) {
             firstName: true,
             lastName: true,
             phone: true,
+            avatarUrl: true,
           },
         },
       },
