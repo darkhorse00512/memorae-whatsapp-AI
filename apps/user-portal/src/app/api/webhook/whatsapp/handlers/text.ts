@@ -4,7 +4,7 @@ import { logger } from '@imaginecalendar/logger';
 import { WhatsAppService, matchesVerificationPhrase } from '@imaginecalendar/whatsapp';
 import { WhatsappTextAnalysisService, IntentAnalysisService, type CalendarIntent, calendarIntentSchema } from '@imaginecalendar/ai-services';
 import type { WebhookProcessingSummary } from '../types';
-import { CalendarService } from './calendar-service';
+import { CalendarService, type CalendarEvent } from './calendar-service';
 import { ActionExecutor, type ParsedAction } from './action-executor';
 
 // Store pending event operations waiting for user confirmation (in-memory, keyed by userId)
@@ -14,6 +14,8 @@ interface PendingEventOperation {
   originalUserText: string;
   recipient: string;
   timestamp: Date;
+  /** Conflicting events when user is asked to confirm; used to schedule after them on "Leave as is" */
+  conflictEvents?: CalendarEvent[];
 }
 
 const pendingEventOperations = new Map<string, PendingEventOperation>();
@@ -564,6 +566,7 @@ export async function handleTextMessage(
                 originalUserText: pendingOp.originalUserText + ' ' + messageText,
                 recipient: pendingOp.recipient,
                 timestamp: new Date(),
+                conflictEvents: result.conflictEvents,
               });
               
               await whatsappService.sendTextMessage(pendingOp.recipient, result.message || 'Event conflict detected. Please confirm to proceed.');
@@ -641,6 +644,7 @@ export async function handleTextMessage(
           userId,
           action: pendingOp.intent.action,
           pendingSince: pendingOp.timestamp.toISOString(),
+          hasConflictEvents: (pendingOp.conflictEvents?.length ?? 0) > 0,
         },
         'User confirmed pending event operation, proceeding with overlap'
       );
@@ -648,20 +652,43 @@ export async function handleTextMessage(
       // Remove from pending operations
       pendingEventOperations.delete(userId);
       
-      // Proceed with the operation (bypass conflict check by setting bypassConflictCheck flag)
       try {
         const calendarService = new CalendarService(db);
-        // Set bypass flag to skip conflict check since user confirmed
-        const intentWithBypass = {
-          ...pendingOp.intent,
-          bypassConflictCheck: true,
-        };
-        
+        let intentToUse: CalendarIntent = pendingOp.intent;
+
+        // "Leave as is" for CREATE with conflicts: schedule the new event after the conflicting ones
+        if (
+          pendingOp.intent.action === 'CREATE' &&
+          pendingOp.conflictEvents &&
+          pendingOp.conflictEvents.length > 0
+        ) {
+          const nextSlot = await calendarService.getNextAvailableStartAfterConflicts(
+            userId,
+            pendingOp.conflictEvents,
+            30
+          );
+          intentToUse = {
+            ...pendingOp.intent,
+            startDate: nextSlot.startDate,
+            startTime: nextSlot.startTime,
+          };
+          logger.info(
+            { userId, nextSlot, conflictCount: pendingOp.conflictEvents.length },
+            'Scheduled new event after conflicting events (Leave as is)'
+          );
+        } else {
+          // No conflict list (e.g. UPDATE or legacy): bypass conflict check
+          intentToUse = {
+            ...pendingOp.intent,
+            bypassConflictCheck: true,
+          } as CalendarIntent;
+        }
+
         let result;
         if (pendingOp.intent.action === 'CREATE') {
-          result = await calendarService.create(userId, intentWithBypass as CalendarIntent);
+          result = await calendarService.create(userId, intentToUse);
         } else if (pendingOp.intent.action === 'UPDATE') {
-          result = await calendarService.update(userId, intentWithBypass as CalendarIntent);
+          result = await calendarService.update(userId, intentToUse);
         } else {
           throw new Error(`Unsupported action: ${pendingOp.intent.action}`);
         }
@@ -5396,13 +5423,14 @@ async function handleSingleEventOperation(
       
       // Check if conflict was detected and confirmation is required
       if (result.requiresConfirmation && result.conflictEvents) {
-        // Store pending operation for later confirmation
+        // Store pending operation for later confirmation (with conflicts so "Leave as is" can schedule after them)
         pendingEventOperations.set(userId, {
           intent,
           actionTemplate: actionTemplate,
           originalUserText: originalUserText,
           recipient: recipient,
           timestamp: new Date(),
+          conflictEvents: result.conflictEvents,
         });
         
         logger.info(
