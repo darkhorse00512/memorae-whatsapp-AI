@@ -46,6 +46,42 @@ export async function uploadToCloudflare(file: File, _userId: string): Promise<U
 }
 
 /**
+ * Upload avatar image via server-side API
+ * Uses dedicated avatar upload endpoint with storage URL
+ */
+export async function uploadAvatarToCloudflare(file: File, _userId: string): Promise<UploadResult> {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const response = await fetch('/api/storage/upload-avatar', {
+      method: 'POST',
+      body: formData,
+    });
+    
+    const result = await response.json();
+    
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Avatar upload failed');
+    }
+    
+    return {
+      success: true,
+      id: result.id,
+      key: result.key, // R2 object key
+      url: result.url,
+      thumbnailUrl: result.thumbnailUrl,
+    };
+  } catch (error) {
+    console.error('Avatar upload error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Avatar upload failed',
+    };
+  }
+}
+
+/**
  * Delete file via server-side API
  */
 export async function deleteFromCloudflare(cloudflareKey: string): Promise<boolean> {

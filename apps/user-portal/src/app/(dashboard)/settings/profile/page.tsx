@@ -24,8 +24,7 @@ import {
   COUNTRY_OPTIONS
 } from "@imaginecalendar/database/constants/onboarding";
 import { format } from "date-fns";
-import { uploadToCloudflare } from "@/lib/cloudflare-upload";
-import Image from "next/image";
+import { uploadAvatarToCloudflare } from "@/lib/cloudflare-upload";
 
 // Define the form schema
 const profileSchema = z.object({
@@ -329,11 +328,11 @@ export default function ProfilePage() {
     };
     reader.readAsDataURL(file);
     
-    // Upload to Cloudflare (exact same pattern as files page)
+    // Upload avatar to Cloudflare using dedicated avatar upload endpoint
     setIsUploadingAvatar(true);
     try {
-      // Upload to Cloudflare - same as files page: const result = await uploadToCloudflare(selectedFile, "user");
-      const result = await uploadToCloudflare(file, user?.id || "");
+      // Upload avatar using dedicated endpoint that saves to /avatar path with storage URL
+      const result = await uploadAvatarToCloudflare(file, user?.id || "");
 
       // Same check as files page: if (!result.success) { throw new Error(result.error || "Upload failed"); }
       if (!result.success) {
@@ -562,12 +561,11 @@ export default function ProfilePage() {
                     
                     return displayUrl ? (
                       <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
-                        <Image
+                        {/* Use regular img tag like files page, not Next.js Image component */}
+                        <img
                           src={displayUrl}
                           alt="Profile"
-                          fill
-                          className="object-cover"
-                          unoptimized
+                          className="w-full h-full object-cover"
                           onError={(e) => {
                             console.error("Avatar image failed to load:", displayUrl, e);
                             // If image fails to load, fall back to initials
