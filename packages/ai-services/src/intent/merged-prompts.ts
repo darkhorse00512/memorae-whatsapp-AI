@@ -1755,6 +1755,7 @@ export function buildMergedWhatsappPrompt(
     "     With Participants:",
     "     - \"Create a meeting with John and Sarah on Tuesday at 2pm\" → Create an event: Meeting - date: 28th January - time: 14:00 - attendees: John, Sarah - calendar: primary",
     `     - "Office meeting tomorrow at 8am invite all friends" → Create an event: Office meeting - date: ${tomorrowLabelShort} - time: 08:00 - calendar: primary (attendees added automatically)`,
+    `     - "Office meeting on the 6th Feb at 6am invite office contacts" → Create an event: Office meeting - date: 6th February - time: 06:00 - calendar: primary (attendees from Office folder added automatically - do NOT use "office" as location)`,
     "     - \"Add a 9am meeting tomorrow with the team\" → Create an event: Meeting with the team - date: 23rd January - time: 09:00 - calendar: primary",
     "     - \"Create event: Call with Michael and Lisa at 3pm today\" → Create an event: Call - date: 22nd January - time: 15:00 - attendees: Michael, Lisa - calendar: primary",
     "     Conversational:",

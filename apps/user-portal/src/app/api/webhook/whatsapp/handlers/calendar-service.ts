@@ -695,8 +695,10 @@ export class CalendarService implements ICalendarService {
          locationLower === 'meet') &&
         calendarConnection.provider === 'google'; // Only for Google Calendar
       
-      // If no location provided OR Google Meet is requested, create Google Meet
-      const shouldCreateGoogleMeet = (!hasLocation || wantsGoogleMeet) && calendarConnection.provider === 'google';
+      // Create Google Meet when: no location, user requested it, OR attendees are present (virtual meeting link)
+      const hasAttendees = !!(intent.attendees && intent.attendees.length > 0);
+      const shouldCreateGoogleMeet =
+        ((!hasLocation || wantsGoogleMeet) || hasAttendees) && calendarConnection.provider === 'google';
       
       logger.info(
         {
