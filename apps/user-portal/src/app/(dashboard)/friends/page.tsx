@@ -62,6 +62,7 @@ import { ShareDetailsModal } from "@/components/share-details-modal";
 import { format } from "date-fns";
 import { usePlanLimits } from "@/hooks/use-plan-limits";
 import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 export default function FriendsPage() {
   const trpc = useTRPC();
@@ -797,15 +798,45 @@ export default function FriendsPage() {
                   const avatarTextColor = getAvatarTextColor(String(avatarBgColor));
                   const initials: string = getFriendInitials(addressName);
                   
+                  // Get avatar URL from connectedUser if available
+                  const friendAvatarUrl = address?.connectedUser?.avatarUrl 
+                    ? convertAvatarUrlToPublic(address.connectedUser.avatarUrl)
+                    : null;
+                  
                   return (
                     <div key={address.id}>
                       <div className="flex items-center gap-2 py-4 px-2 hover:bg-gray-50 transition-colors">
                         {/* Avatar */}
-                        <div className={`w-12 h-12 rounded-full ${avatarBgColor} flex items-center justify-center flex-shrink-0`}>
-                          <span className={`text-[13px] font-semibold ${avatarTextColor}`}>
-                            {initials}
-                          </span>
-                        </div>
+                        {friendAvatarUrl ? (
+                          <div className="w-12 h-12 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
+                            <img
+                              src={friendAvatarUrl}
+                              alt={addressName}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // Fallback to initials if image fails to load
+                                const target = e.currentTarget;
+                                target.style.display = 'none';
+                                const parent = target.parentElement;
+                                if (parent) {
+                                  const fallback = document.createElement('div');
+                                  fallback.className = `w-12 h-12 rounded-full ${avatarBgColor} flex items-center justify-center flex-shrink-0`;
+                                  const span = document.createElement('span');
+                                  span.className = `text-[13px] font-semibold ${avatarTextColor}`;
+                                  span.textContent = initials;
+                                  fallback.appendChild(span);
+                                  parent.appendChild(fallback);
+                                }
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div className={`w-12 h-12 rounded-full ${avatarBgColor} flex items-center justify-center flex-shrink-0`}>
+                            <span className={`text-[13px] font-semibold ${avatarTextColor}`}>
+                              {initials}
+                            </span>
+                          </div>
+                        )}
                         
                         {/* Friend Content */}
                         <div className="flex-1 min-w-0">

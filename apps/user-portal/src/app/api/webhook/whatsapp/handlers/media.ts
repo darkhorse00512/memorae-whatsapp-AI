@@ -394,17 +394,41 @@ export async function handleMediaMessage(
           'File upload blocked for free plan user'
         );
         
-        await whatsappService.sendTextMessage(
-          message.from,
-          "📁 *File Upload Not Available*\n\nFile uploads are only available for Pro and Gold plans. Please upgrade your plan to upload files via WhatsApp.\n\nYou can upgrade at: " + (process.env.NEXT_PUBLIC_APP_URL || 'https://app.imaginecalendar.com') + "/billing"
-        );
-
-        await logOutgoingWhatsAppMessage(db, {
-          whatsappNumberId: whatsappNumber.id,
-          userId: whatsappNumber.userId,
-          messageType: 'text',
-          messageContent: 'File upload blocked - free plan limitation',
-        });
+        // Send button message instead of plain text
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dashboard.crackon.ai';
+        const billingUrl = `${appUrl}/billing`;
+        const messageBody = "📁 *File Upload Not Available*\n\nFile uploads are only available for Pro and Gold plans. Please upgrade your plan to upload files via WhatsApp.";
+        
+        try {
+          await whatsappService.sendCTAButtonMessage(message.from, {
+            bodyText: messageBody,
+            buttonText: 'Upgrade Now',
+            buttonUrl: billingUrl,
+          });
+          
+          // Log button message
+          await logOutgoingWhatsAppMessage(db, {
+            whatsappNumberId: whatsappNumber.id,
+            userId: whatsappNumber.userId,
+            messageType: 'interactive',
+            messageContent: `${messageBody}\n[Button: Upgrade Now]`,
+            isFreeMessage: true,
+          });
+        } catch (buttonError) {
+          logger.warn({ error: buttonError, userId: whatsappNumber.userId }, 'Failed to send file upload limit button message, falling back to text');
+          // Fallback to text message if button fails
+          await whatsappService.sendTextMessage(
+            message.from,
+            messageBody + "\n\nYou can upgrade at: " + billingUrl
+          );
+          
+          await logOutgoingWhatsAppMessage(db, {
+            whatsappNumberId: whatsappNumber.id,
+            userId: whatsappNumber.userId,
+            messageType: 'text',
+            messageContent: 'File upload blocked - free plan limitation',
+          });
+        }
 
         return;
       }
