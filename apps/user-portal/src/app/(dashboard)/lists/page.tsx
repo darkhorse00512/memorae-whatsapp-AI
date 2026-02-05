@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import Script from "next/script";
-import { Home, ChevronLeft, Plus, Search, Edit2, Trash2, Check, ShoppingCart, X, Share2, Users, Calendar, ArrowUp, ArrowDown, SortAsc, SortDesc, Bell, StickyNote, Folder, FolderClosed, ChevronDown, ChevronRight, Menu, MoreVertical, Eye, LogOut, ArrowLeft } from "lucide-react";
+import { Home, ChevronLeft, Plus, Search, Edit2, Trash2, Check, ShoppingCart, X, Share2, Users, Calendar, ArrowUp, ArrowDown, SortAsc, SortDesc, Bell, StickyNote, Folder, FolderClosed, ChevronDown, ChevronRight, Menu, MoreVertical, Eye, LogOut, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@imaginecalendar/ui/button";
 import { Input } from "@imaginecalendar/ui/input";
 import {
@@ -768,11 +768,12 @@ export default function ShoppingListPage() {
   const [selectedIcon, setSelectedIcon] = useState("🎂");
   const [selectedColor, setSelectedColor] = useState("pink");
   const [iconSearchQuery, setIconSearchQuery] = useState("");
-  const [shareWithInput, setShareWithInput] = useState("");
-  const [sharePermission, setSharePermission] = useState<"view" | "edit">("edit");
-  const [showFriendsDropdown, setShowFriendsDropdown] = useState(false);
-  const shareWithInputRef = useRef<HTMLInputElement>(null);
-  const friendsDropdownRef = useRef<HTMLDivElement>(null);
+  // Share with state - store selected users to share
+  const [selectedUsersToShare, setSelectedUsersToShare] = useState<Array<{id: string, permission: "view" | "edit", user: any}>>([]);
+  const [shareSearchTerm, setShareSearchTerm] = useState("");
+  const [shareActiveTab, setShareActiveTab] = useState<"friends" | "others">("friends");
+  const [shareSearchResults, setShareSearchResults] = useState<any[]>([]);
+  const [isShareSearching, setIsShareSearching] = useState(false);
   
   // Refs for draggable scroll
   const iconScrollRef = useRef<HTMLDivElement>(null);
@@ -834,16 +835,18 @@ export default function ShoppingListPage() {
     return friendsList.filter((friend: any) => friend.connectedUserId && friend.connectedUser);
   }, [friendsList]);
 
-  // Filter friends based on shareWithInput for live search
+  // Filter friends based on shareSearchTerm for live search
   const filteredFriendsForShare = useMemo(() => {
-    if (!shareWithInput.trim()) {
+    if (!shareSearchTerm.trim() || shareActiveTab !== "friends") {
       return [];
     }
     
-    const term = shareWithInput.toLowerCase().trim();
+    const term = shareSearchTerm.toLowerCase().trim();
+    const selectedUserIds = selectedUsersToShare.map(u => u.id);
+    
     return friendsWithAccounts.filter((friend: any) => {
       const user = friend?.connectedUser;
-      if (!user) return false;
+      if (!user || selectedUserIds.includes(user.id)) return false;
       
       const friendName = friend?.name?.toLowerCase() || "";
       const userName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').toLowerCase() || "";
@@ -854,8 +857,8 @@ export default function ShoppingListPage() {
              userName.includes(term) || 
              userEmail.includes(term) || 
              userPhone.includes(term);
-    }).slice(0, 5); // Limit to 5 results
-  }, [shareWithInput, friendsWithAccounts]);
+    });
+  }, [shareSearchTerm, shareActiveTab, friendsWithAccounts, selectedUsersToShare]);
 
   // Check if initial data is loading
   const isLoading = isLoadingFolders || isLoadingItems || isLoadingShares || isLoadingSharedResources;
@@ -1267,21 +1270,59 @@ export default function ShoppingListPage() {
   );
 
   // Folder mutations
+  // Create share mutation for selected users
+  const createShareMutation = useMutation(
+    trpc.taskSharing.createShare.mutationOptions({
+      onSuccess: () => {
+        queryClient.invalidateQueries();
+      },
+      onError: (error) => {
+        toast({
+          title: "Failed to share",
+          description: error.message || "An error occurred",
+          variant: "destructive",
+        });
+      },
+    })
+  );
+
   const createFolderMutation = useMutation(
     trpc.shoppingList.folders.create.mutationOptions({
-      onSuccess: (newFolder) => {
+      onSuccess: async (newFolder) => {
         queryClient.invalidateQueries();
         if (newFolder) {
           setSelectedFolderId(newFolder.id);
           setViewAllItems(false);
           
-          // If share with input is provided, open share modal after creation
-          if (shareWithInput.trim()) {
-            // Open share modal with the newly created folder
-            setShareResourceType("shopping_list_folder");
-            setShareResourceId(newFolder.id);
-            setShareResourceName(newFolder.name);
-            setIsShareModalOpen(true);
+          // Create shares for all selected users
+          if (selectedUsersToShare.length > 0) {
+            const sharePromises = selectedUsersToShare.map((selectedUser) =>
+              createShareMutation.mutateAsync({
+                resourceType: "shopping_list_folder",
+                resourceId: newFolder.id,
+                sharedWithUserId: selectedUser.id,
+                permission: selectedUser.permission,
+              })
+            );
+            
+            try {
+              await Promise.all(sharePromises);
+              toast({
+                title: "Success",
+                description: `Folder created and shared with ${selectedUsersToShare.length} ${selectedUsersToShare.length === 1 ? 'user' : 'users'}`,
+              });
+            } catch (error) {
+              toast({
+                title: "Folder created",
+                description: "Some shares failed to create",
+                variant: "destructive",
+              });
+            }
+          } else {
+            toast({
+              title: "Success",
+              description: "Folder created successfully",
+            });
           }
         }
         
@@ -1290,15 +1331,11 @@ export default function ShoppingListPage() {
         setSelectedIcon("🎂");
         setSelectedColor("pink");
         setIconSearchQuery("");
-        setShareWithInput("");
-        setSharePermission("edit");
-        setShowFriendsDropdown(false);
+        setSelectedUsersToShare([]);
+        setShareSearchTerm("");
+        setShareActiveTab("friends");
+        setShareSearchResults([]);
         setIsCreateListModalOpen(false);
-        
-        toast({
-          title: "Success",
-          description: "Folder created successfully",
-        });
       },
       onError: (error) => {
         toast({
@@ -1319,8 +1356,6 @@ export default function ShoppingListPage() {
         setSelectedIcon("🎂");
         setSelectedColor("pink");
         setIconSearchQuery("");
-        setShareWithInput("");
-        setSharePermission("edit");
         setIsEditListModalOpen(false);
         toast({
           title: "Success",
@@ -1504,48 +1539,62 @@ export default function ShoppingListPage() {
   };
 
   const handleOpenCreateListModal = () => {
-    setNewFolderName(""); // Pre-fill with "Grocery" as shown in image
+    setNewFolderName("");
     setSelectedIcon("🎂");
     setSelectedColor("pink");
     setIconSearchQuery("");
-    setShareWithInput("");
-    setSharePermission("edit");
+    setSelectedUsersToShare([]);
+    setShareSearchTerm("");
+    setShareActiveTab("friends");
+    setShareSearchResults([]);
     setIsCreateListModalOpen(true);
   };
 
-  // Handle friend selection from dropdown
-  const handleSelectFriend = (friend: any) => {
-    const user = friend.connectedUser;
-    if (user) {
-      // Set the input to the user's name or email
-      const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || friend.name;
-      setShareWithInput(displayName);
-      setShowFriendsDropdown(false);
-    }
+  // Handle adding user to share list
+  const handleAddUserToShare = (user: any, permission: "view" | "edit" = "edit") => {
+    if (selectedUsersToShare.find(u => u.id === user.id)) return;
+    setSelectedUsersToShare([...selectedUsersToShare, { id: user.id, permission, user }]);
+    setShareSearchTerm("");
+    setShareSearchResults([]);
   };
 
-  // Handle clicks outside to close dropdown
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      if (
-        friendsDropdownRef.current &&
-        !friendsDropdownRef.current.contains(event.target as Node) &&
-        shareWithInputRef.current &&
-        !shareWithInputRef.current.contains(event.target as Node)
-      ) {
-        setShowFriendsDropdown(false);
-      }
-    };
+  // Handle removing user from share list
+  const handleRemoveUserFromShare = (userId: string) => {
+    setSelectedUsersToShare(selectedUsersToShare.filter(u => u.id !== userId));
+  };
 
-    if (showFriendsDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('touchstart', handleClickOutside);
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-        document.removeEventListener('touchstart', handleClickOutside);
-      };
+  // Handle search for Others tab
+  const handleShareSearch = async () => {
+    if (!shareSearchTerm.trim()) {
+      setShareSearchResults([]);
+      return;
     }
-  }, [showFriendsDropdown]);
+
+    setIsShareSearching(true);
+    try {
+      const results = await queryClient.fetchQuery(
+        trpc.taskSharing.searchUsers.queryOptions({
+          searchTerm: shareSearchTerm.trim(),
+        })
+      );
+      
+      // Filter out users who are already selected
+      const selectedUserIds = selectedUsersToShare.map(u => u.id);
+      const filteredResults = (results || []).filter(
+        (user: any) => !selectedUserIds.includes(user.id)
+      );
+      
+      setShareSearchResults(filteredResults);
+    } catch (error: any) {
+      toast({
+        title: "Search failed",
+        description: error?.message || "Could not search for users",
+        variant: "destructive",
+      });
+    } finally {
+      setIsShareSearching(false);
+    }
+  };
 
 
   const handleEditFolder = (folderId: string, folderName: string) => {
@@ -3776,106 +3825,316 @@ export default function ShoppingListPage() {
             </div>
 
             {/* Share with */}
-            <div className="space-y-1.5 sm:space-y-2 relative">
-              <Label htmlFor="share-with" className="text-sm font-medium text-gray-900">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label className="text-sm font-medium text-gray-900">
                 Share with
               </Label>
-              <div className="relative flex items-center w-full rounded-lg bg-gray-50 overflow-visible">
-                <Input
-                  ref={shareWithInputRef}
-                  id="share-with"
-                  value={shareWithInput}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    setShareWithInput(e.target.value);
-                    setShowFriendsDropdown(e.target.value.trim().length > 0 && filteredFriendsForShare.length > 0);
+              
+              {/* Selected Users */}
+              {selectedUsersToShare.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {selectedUsersToShare.map((selectedUser) => {
+                    const user = selectedUser.user;
+                    const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || "User";
+                    return (
+                      <div
+                        key={selectedUser.id}
+                        className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg"
+                      >
+                        {user?.avatarUrl ? (
+                          <div className="w-6 h-6 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
+                            <img
+                              src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                              alt={displayName}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
+                            {(() => {
+                              const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                              const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                              return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
+                            })()}
+                          </div>
+                        )}
+                        <span className="text-sm font-medium text-gray-900">{displayName}</span>
+                        <Select
+                          value={selectedUser.permission}
+                          onValueChange={(value: "view" | "edit") => {
+                            setSelectedUsersToShare(
+                              selectedUsersToShare.map(u =>
+                                u.id === selectedUser.id ? { ...u, permission: value } : u
+                              )
+                            );
+                          }}
+                        >
+                          <SelectTrigger className="h-7 w-[90px] text-xs border-gray-300">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="view">Can view</SelectItem>
+                            <SelectItem value="edit">Can edit</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveUserFromShare(selectedUser.id)}
+                          className="ml-1 text-gray-400 hover:text-gray-600"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Tabs */}
+              <div className="flex gap-2 mb-3 border-b border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShareActiveTab("friends");
+                    setShareSearchTerm("");
+                    setShareSearchResults([]);
                   }}
-                  onFocus={() => {
-                    if (shareWithInput.trim().length > 0 && filteredFriendsForShare.length > 0) {
-                      setShowFriendsDropdown(true);
-                    }
+                  className={cn(
+                    "px-4 py-2 text-sm font-medium border-b-2 transition-colors",
+                    shareActiveTab === "friends"
+                      ? "border-blue-600 text-blue-600"
+                      : "border-transparent text-gray-500 hover:text-gray-700"
+                  )}
+                >
+                  Friends
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShareActiveTab("others");
+                    setShareSearchTerm("");
+                    setShareSearchResults([]);
                   }}
-                  placeholder="Name or email..."
-                  className="flex-1 border-0 rounded-l-lg rounded-r-none focus-visible:ring-0 focus-visible:ring-offset-0 h-10 sm:h-11 bg-transparent text-gray-700 placeholder:text-gray-500"
-                />
-                <Select value={sharePermission} onValueChange={(value: "view" | "edit") => setSharePermission(value)}>
-                  <SelectTrigger className="w-[100px] border border-gray-200 m-1 rounded-lg focus:ring-0 focus:ring-offset-0 h-8 sm:h-10 bg-white shadow-none text-gray-700 hover:bg-gray-50 z-10" customIcon={Icons.DropdownArrow}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="view">Can view</SelectItem>
-                    <SelectItem value="edit">Can edit</SelectItem>
-                  </SelectContent>
-                </Select>
-                
-                {/* Friends Dropdown */}
-                {showFriendsDropdown && filteredFriendsForShare.length > 0 && (
-                  <div
-                    ref={friendsDropdownRef}
-                    className="absolute top-full left-0 right-[110px] mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto"
+                  className={cn(
+                    "px-4 py-2 text-sm font-medium border-b-2 transition-colors",
+                    shareActiveTab === "others"
+                      ? "border-blue-600 text-blue-600"
+                      : "border-transparent text-gray-500 hover:text-gray-700"
+                  )}
+                >
+                  Others
+                </button>
+              </div>
+
+              {/* Search Bar */}
+              {shareActiveTab === "friends" ? (
+                <div className="relative mb-3">
+                  <Input
+                    placeholder="Search friends..."
+                    value={shareSearchTerm}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setShareSearchTerm(e.target.value)}
+                    className="pr-10 h-10 text-sm bg-white"
+                  />
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                </div>
+              ) : (
+                <div className="flex gap-2 mb-3">
+                  <div className="relative flex-1">
+                    <Input
+                      placeholder="Email or phone number"
+                      value={shareSearchTerm}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setShareSearchTerm(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleShareSearch();
+                        }
+                      }}
+                      className="pr-10 h-10 text-sm bg-white"
+                    />
+                    {isShareSearching ? (
+                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 animate-spin" />
+                    ) : (
+                      <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleShareSearch}
+                    disabled={!shareSearchTerm.trim() || isShareSearching}
+                    className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white"
                   >
+                    Search
+                  </Button>
+                </div>
+              )}
+
+              {/* Search Results - Friends Tab */}
+              {shareActiveTab === "friends" && shareSearchTerm.trim() && filteredFriendsForShare.length > 0 && (
+                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 max-h-48 overflow-y-auto">
+                  <div className="space-y-2">
                     {filteredFriendsForShare.map((friend: any) => {
                       const user = friend.connectedUser;
-                      const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || friend.name;
+                      const displayName = friend.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email?.split('@')[0] || "Unknown User";
                       const displayEmail = user?.email || '';
                       
                       return (
-                        <button
-                          key={friend.id}
-                          type="button"
-                          onClick={() => handleSelectFriend(friend)}
-                          className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0 focus:outline-none focus:bg-gray-50"
+                        <div
+                          key={friend?.id || user?.id}
+                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors cursor-pointer"
+                          onClick={() => handleAddUserToShare(user, "edit")}
                         >
-                          <div className="flex items-center gap-3">
-                            {user?.avatarUrl ? (
-                              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden border border-blue-200">
-                                <img
-                                  src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
-                                  alt={displayName}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    // Fallback to initials if image fails to load
-                                    const target = e.currentTarget;
-                                    target.style.display = 'none';
-                                    const parent = target.parentElement;
-                                    if (parent) {
-                                      const fallback = document.createElement('div');
-                                      fallback.className = 'flex-shrink-0 w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-medium text-white';
-                                      // Get initials from firstName and lastName
-                                      const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
-                                      const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
-                                      fallback.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
-                                      parent.appendChild(fallback);
-                                    }
-                                  }}
-                                />
-                              </div>
-                            ) : (
-                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-medium text-white">
-                                {/* Get initials from firstName and lastName */}
+                          {user?.avatarUrl ? (
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
+                              <img
+                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                alt={displayName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  const target = e.currentTarget;
+                                  target.style.display = 'none';
+                                  const parent = target.parentElement;
+                                  if (parent) {
+                                    const fallback = document.createElement('div');
+                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
+                                    const span = document.createElement('span');
+                                    span.className = 'text-sm font-medium text-white';
+                                    const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                                    const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                                    span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
+                                    fallback.appendChild(span);
+                                    parent.appendChild(fallback);
+                                  }
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-white">
                                 {(() => {
                                   const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
                                   const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
                                   return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
                                 })()}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-normal text-black">
+                              {displayName}
+                            </div>
+                            {displayEmail && (
+                              <div className="text-xs text-gray-500 truncate">
+                                {displayEmail}
                               </div>
                             )}
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-medium text-gray-900 truncate">
-                                {displayName}
-                              </div>
-                              {displayEmail && (
-                                <div className="text-xs text-gray-500 truncate">
-                                  {displayEmail}
-                                </div>
-                              )}
-                            </div>
                           </div>
-                        </button>
+                          <Button
+                            size="sm"
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddUserToShare(user, "edit");
+                            }}
+                            className="h-9 px-4"
+                          >
+                            Add
+                          </Button>
+                        </div>
                       );
                     })}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
+
+              {/* Search Results - Others Tab */}
+              {shareActiveTab === "others" && shareSearchResults.length > 0 && (
+                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 max-h-48 overflow-y-auto">
+                  <div className="space-y-2">
+                    {shareSearchResults.map((user: any) => {
+                      const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email?.split('@')[0] || "Unknown User";
+                      const displayEmail = user?.email || '';
+                      
+                      return (
+                        <div
+                          key={user?.id}
+                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors cursor-pointer"
+                          onClick={() => handleAddUserToShare(user, "edit")}
+                        >
+                          {user?.avatarUrl ? (
+                            <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
+                              <img
+                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                alt={displayName}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  const target = e.currentTarget;
+                                  target.style.display = 'none';
+                                  const parent = target.parentElement;
+                                  if (parent) {
+                                    const fallback = document.createElement('div');
+                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
+                                    const span = document.createElement('span');
+                                    span.className = 'text-sm font-medium text-white';
+                                    const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                                    const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                                    span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
+                                    fallback.appendChild(span);
+                                    parent.appendChild(fallback);
+                                  }
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
+                              <span className="text-sm font-medium text-white">
+                                {(() => {
+                                  const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
+                                  const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
+                                  return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
+                                })()}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-normal text-black">
+                              {displayName}
+                            </div>
+                            {displayEmail && (
+                              <div className="text-xs text-gray-500 truncate">
+                                {displayEmail}
+                              </div>
+                            )}
+                          </div>
+                          <Button
+                            size="sm"
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddUserToShare(user, "edit");
+                            }}
+                            className="h-9 px-4"
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* No Results Messages */}
+              {shareActiveTab === "friends" && shareSearchTerm.trim() && filteredFriendsForShare.length === 0 && (
+                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 text-center">
+                  <p className="text-sm text-gray-500">No friends found</p>
+                </div>
+              )}
+              {shareActiveTab === "others" && shareSearchTerm.trim() && !isShareSearching && shareSearchResults.length === 0 && (
+                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 text-center">
+                  <p className="text-sm text-gray-500">No users found</p>
+                </div>
+              )}
             </div>
 
             {/* Select Icon */}
@@ -4008,9 +4267,10 @@ export default function ShoppingListPage() {
                   setSelectedIcon("🎂");
                   setSelectedColor("pink");
                   setIconSearchQuery("");
-                  setShareWithInput("");
-                  setSharePermission("edit");
-                  setShowFriendsDropdown(false);
+                  setSelectedUsersToShare([]);
+                  setShareSearchTerm("");
+                  setShareActiveTab("friends");
+                  setShareSearchResults([]);
                 }}
               >
                 Cancel
@@ -4192,9 +4452,10 @@ export default function ShoppingListPage() {
                   setSelectedIcon("🎂");
                   setSelectedColor("pink");
                   setIconSearchQuery("");
-                  setShareWithInput("");
-                  setSharePermission("edit");
-                  setShowFriendsDropdown(false);
+                  setSelectedUsersToShare([]);
+                  setShareSearchTerm("");
+                  setShareActiveTab("friends");
+                  setShareSearchResults([]);
                 }}
               >
                 Cancel
