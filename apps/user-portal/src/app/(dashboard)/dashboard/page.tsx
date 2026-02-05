@@ -1285,7 +1285,7 @@ export default function DashboardPage() {
     });
 
     // Only show the next 3 upcoming reminders
-    return sorted.slice(0, 3);
+    return sorted.slice(0, 5);
   }, [reminders, userData]);
 
   // Extract shared shopping list items from shared folders
@@ -1591,7 +1591,7 @@ export default function DashboardPage() {
     // Sort by start time (earliest first)
     formattedEvents.sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
     
-    return formattedEvents.slice(0, 3); // Show next 3 events
+    return formattedEvents.slice(0, 5); // Show next 5 events
   }, [processedEvents, userPreferences]);
 
   const shouldShowReminders = true;
@@ -1983,7 +1983,7 @@ export default function DashboardPage() {
                 </div>
                     ) : (
                 <>
-                  {filteredShoppingListItems.slice(0, 3).map((item: any, index: number) => {
+                  {filteredShoppingListItems.slice(0, 5).map((item: any, index: number) => {
                     const creatorName = item.user?.firstName || item.user?.name || "You";
                     const isCurrentUser = item.userId === userData?.id;
                     const formattedDate = item.createdAt 
@@ -1999,7 +1999,7 @@ export default function DashboardPage() {
                         badge={creatorName}
                         date={formattedDate}
                         badgeColor={badgeColor}
-                        hasBorder={index < Math.min(filteredShoppingListItems.length, 3) - 1}
+                        hasBorder={index < Math.min(filteredShoppingListItems.length, 5) - 1}
                             checked={item.status === "completed"}
                         onToggle={() => {
                               toggleShoppingListItemMutation.mutate({ id: item.id });
