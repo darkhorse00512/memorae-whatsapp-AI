@@ -355,7 +355,7 @@ export async function handleTextMessage(
     }
     
     const messageLower = messageText.toLowerCase().trim();
-    const isConfirmation = messageLower === 'yes' || messageLower === 'y' || messageLower === 'ok' || messageLower === 'okay' || messageLower === 'confirm' || messageLower === 'proceed' || messageLower === 'leave it as is' || messageLower.includes('leave it') || messageLower.includes('overlap') || messageLower === 'overlap it' || messageLower === 'overlap';
+    const isConfirmation = messageLower === 'yes' || messageLower === 'y' || messageLower === 'ok' || messageLower === 'okay' || messageLower === 'confirm' || messageLower === 'proceed' || messageLower === 'leave it as is' || messageLower === 'leave as is' || messageLower.includes('leave it') || messageLower.includes('leave as is') || messageLower.includes('overlap') || messageLower === 'overlap it' || messageLower === 'overlap' || messageLower === 'go ahead' || messageLower === 'do it anyway';
     
     // Check if user provided a new date/time instead of just confirming
     // Look for date/time patterns in the message
