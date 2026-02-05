@@ -1026,19 +1026,9 @@ export default function FilesPage() {
     return displayName.substring(0, 2).toUpperCase();
   };
 
+  // Always use blue background with white text for initials
   const getAvatarColor = (userId: string) => {
-    if (!userId) return "bg-gradient-to-br from-blue-500 to-blue-600";
-    const colors = [
-      "bg-gradient-to-br from-blue-500 to-blue-600",
-      "bg-gradient-to-br from-purple-500 to-purple-600",
-      "bg-gradient-to-br from-green-500 to-green-600",
-      "bg-gradient-to-br from-orange-500 to-orange-600",
-      "bg-gradient-to-br from-pink-500 to-pink-600",
-      "bg-gradient-to-br from-indigo-500 to-indigo-600",
-      "bg-gradient-to-br from-teal-500 to-teal-600",
-    ];
-    const hash = userId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[hash % colors.length];
+    return "bg-blue-500";
   };
 
   // Check if a folder is accessible (either owned or shared with us)
