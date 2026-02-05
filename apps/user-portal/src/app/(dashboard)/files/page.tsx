@@ -89,6 +89,7 @@ import {
 } from "@/lib/cloudflare-upload";
 import { usePlanLimits } from "@/hooks/use-plan-limits";
 import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { convertAvatarUrlToPublic } from "@/lib/avatar-url";
 
 type ViewMode = "grid" | "list";
 type SortBy = "date" | "name" | "size";
@@ -1016,14 +1017,31 @@ export default function FilesPage() {
     return sharedUser.firstName || sharedUser.name || sharedUser.email || "User";
   };
 
+  // Get user initials from firstName + lastName directly
   const getUserInitials = (user: any) => {
     if (!user) return "U";
+    
+    // Use firstName and lastName directly for initials
+    if (user.firstName && user.lastName) {
+      const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+      const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+      if (firstInitial && lastInitial) {
+        return `${firstInitial}${lastInitial}`;
+      }
+    }
+    
+    // Fallback: use firstName only
+    if (user.firstName && user.firstName.trim().length > 0) {
+      return user.firstName.trim()[0].toUpperCase();
+    }
+    
+    // Fallback: use displayName
     const displayName = getSharedUserDisplayName(user);
     const parts = displayName.split(" ");
     if (parts.length >= 2 && parts[0] && parts[1]) {
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
     }
-    return displayName.substring(0, 2).toUpperCase();
+    return displayName.substring(0, 2).toUpperCase() || "U";
   };
 
   // Always use blue background with white text for initials
@@ -1168,17 +1186,54 @@ export default function FilesPage() {
                                         {shares.slice(0, 2).map((share: any, idx: number) => {
                                           const user = share.sharedWithUser;
                                           if (!user) return null;
+                                          // Always use firstName + lastName for initials
+                                          const getInitials = () => {
+                                            if (user.firstName && user.lastName) {
+                                              const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                              const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                              if (firstInitial && lastInitial) {
+                                                return `${firstInitial}${lastInitial}`;
+                                              }
+                                            }
+                                            // Fallback: use firstName only
+                                            if (user.firstName && user.firstName.trim().length > 0) {
+                                              return user.firstName.trim()[0].toUpperCase();
+                                            }
+                                            return "U";
+                                          };
                                           return (
                                             <div
                                               key={share.id}
-                                              className={cn(
-                                                "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                                getAvatarColor(user.id)
-                                              )}
+                                              className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                               style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
                                               title={getSharedUserDisplayName(user)}
                                             >
-                                              {getUserInitials(user)}
+                                              {user.avatarUrl ? (
+                                                <img
+                                                  src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                                  alt={getSharedUserDisplayName(user)}
+                                                  className="w-full h-full object-cover"
+                                                  onError={(e) => {
+                                                    // Fallback to initials if image fails to load
+                                                    const target = e.currentTarget;
+                                                    target.style.display = 'none';
+                                                    const parent = target.parentElement;
+                                                    if (parent) {
+                                                      const fallback = document.createElement('div');
+                                                      fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                                      fallback.textContent = getInitials();
+                                                      parent.appendChild(fallback);
+                                                    }
+                                                  }}
+                                                />
+                                              ) : (
+                                                <div className={cn(
+                                                  "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                                  getAvatarColor(user.id)
+                                                )}>
+                                                  {getInitials()}
+                                                </div>
+                                              )}
                                             </div>
                                           );
                                         })}
@@ -1505,17 +1560,54 @@ export default function FilesPage() {
                                         {shares.slice(0, 2).map((share: any, idx: number) => {
                                           const user = share.sharedWithUser;
                                           if (!user) return null;
+                                          // Always use firstName + lastName for initials
+                                          const getInitials = () => {
+                                            if (user.firstName && user.lastName) {
+                                              const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                              const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                              if (firstInitial && lastInitial) {
+                                                return `${firstInitial}${lastInitial}`;
+                                              }
+                                            }
+                                            // Fallback: use firstName only
+                                            if (user.firstName && user.firstName.trim().length > 0) {
+                                              return user.firstName.trim()[0].toUpperCase();
+                                            }
+                                            return "U";
+                                          };
                                           return (
                                             <div
                                               key={share.id}
-                                              className={cn(
-                                                "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                                getAvatarColor(user.id)
-                                              )}
+                                              className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                               style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
                                               title={getSharedUserDisplayName(user)}
                                             >
-                                              {getUserInitials(user)}
+                                              {user.avatarUrl ? (
+                                                <img
+                                                  src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                                  alt={getSharedUserDisplayName(user)}
+                                                  className="w-full h-full object-cover"
+                                                  onError={(e) => {
+                                                    // Fallback to initials if image fails to load
+                                                    const target = e.currentTarget;
+                                                    target.style.display = 'none';
+                                                    const parent = target.parentElement;
+                                                    if (parent) {
+                                                      const fallback = document.createElement('div');
+                                                      fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                                      fallback.textContent = getInitials();
+                                                      parent.appendChild(fallback);
+                                                    }
+                                                  }}
+                                                />
+                                              ) : (
+                                                <div className={cn(
+                                                  "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                                  getAvatarColor(user.id)
+                                                )}>
+                                                  {getInitials()}
+                                                </div>
+                                              )}
                                             </div>
                                           );
                                         })}
@@ -1652,17 +1744,54 @@ export default function FilesPage() {
                                 {folderShares.slice(0, 2).map((share: any, idx: number) => {
                                   const sharedUser = share.sharedWithUser;
                                   if (!sharedUser) return null;
+                                  // Always use firstName + lastName for initials
+                                  const getInitials = () => {
+                                    if (sharedUser.firstName && sharedUser.lastName) {
+                                      const firstInitial = sharedUser.firstName.trim()[0]?.toUpperCase() || "";
+                                      const lastInitial = sharedUser.lastName.trim()[0]?.toUpperCase() || "";
+                                      if (firstInitial && lastInitial) {
+                                        return `${firstInitial}${lastInitial}`;
+                                      }
+                                    }
+                                    // Fallback: use firstName only
+                                    if (sharedUser.firstName && sharedUser.firstName.trim().length > 0) {
+                                      return sharedUser.firstName.trim()[0].toUpperCase();
+                                    }
+                                    return "U";
+                                  };
                                   return (
                                     <div
                                       key={share.id}
-                                      className={cn(
-                                        "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                        getAvatarColor(sharedUser.id)
-                                      )}
+                                      className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                       style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
                                       title={getSharedUserDisplayName(sharedUser)}
                                     >
-                                      {getUserInitials(sharedUser)}
+                                      {sharedUser.avatarUrl ? (
+                                        <img
+                                          src={convertAvatarUrlToPublic(sharedUser.avatarUrl) || ""}
+                                          alt={getSharedUserDisplayName(sharedUser)}
+                                          className="w-full h-full object-cover"
+                                          onError={(e) => {
+                                            // Fallback to initials if image fails to load
+                                            const target = e.currentTarget;
+                                            target.style.display = 'none';
+                                            const parent = target.parentElement;
+                                            if (parent) {
+                                              const fallback = document.createElement('div');
+                                              fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                              fallback.textContent = getInitials();
+                                              parent.appendChild(fallback);
+                                            }
+                                          }}
+                                        />
+                                      ) : (
+                                        <div className={cn(
+                                          "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                          getAvatarColor(sharedUser.id)
+                                        )}>
+                                          {getInitials()}
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 })}
