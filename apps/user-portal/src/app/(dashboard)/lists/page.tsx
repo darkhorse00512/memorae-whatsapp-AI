@@ -1552,7 +1552,14 @@ export default function ShoppingListPage() {
 
   // Handle adding user to share list
   const handleAddUserToShare = (user: any, permission: "view" | "edit" = "edit") => {
-    if (selectedUsersToShare.find(u => u.id === user.id)) return;
+    if (selectedUsersToShare.find(u => u.id === user.id)) {
+      toast({
+        title: "User already added",
+        description: "This user is already in the share list",
+        variant: "destructive",
+      });
+      return;
+    }
     setSelectedUsersToShare([...selectedUsersToShare, { id: user.id, permission, user }]);
     setShareSearchTerm("");
     setShareSearchResults([]);
@@ -1563,10 +1570,9 @@ export default function ShoppingListPage() {
     setSelectedUsersToShare(selectedUsersToShare.filter(u => u.id !== userId));
   };
 
-  // Handle search for Others tab
-  const handleShareSearch = async () => {
+  // Handle add user from Others tab
+  const handleAddUserFromOthers = async () => {
     if (!shareSearchTerm.trim()) {
-      setShareSearchResults([]);
       return;
     }
 
@@ -1584,11 +1590,24 @@ export default function ShoppingListPage() {
         (user: any) => !selectedUserIds.includes(user.id)
       );
       
-      setShareSearchResults(filteredResults);
+      if (filteredResults.length === 0) {
+        toast({
+          title: "User not found",
+          description: `No user found with email or phone number "${shareSearchTerm.trim()}"`,
+          variant: "destructive",
+        });
+        setIsShareSearching(false);
+        return;
+      }
+
+      // Add the first matching user
+      const userToAdd = filteredResults[0];
+      handleAddUserToShare(userToAdd, "edit");
+      setShareSearchTerm("");
     } catch (error: any) {
       toast({
-        title: "Search failed",
-        description: error?.message || "Could not search for users",
+        title: "Failed to add user",
+        description: error?.message || "Could not search for user",
         variant: "destructive",
       });
     } finally {
@@ -3947,7 +3966,7 @@ export default function ShoppingListPage() {
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
-                          handleShareSearch();
+                          handleAddUserFromOthers();
                         }
                       }}
                       className="pr-10 h-10 text-sm bg-white"
@@ -3960,11 +3979,11 @@ export default function ShoppingListPage() {
                   </div>
                   <Button
                     type="button"
-                    onClick={handleShareSearch}
+                    onClick={handleAddUserFromOthers}
                     disabled={!shareSearchTerm.trim() || isShareSearching}
                     className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white"
                   >
-                    Search
+                    Add
                   </Button>
                 </div>
               )}
@@ -4047,92 +4066,10 @@ export default function ShoppingListPage() {
                 </div>
               )}
 
-              {/* Search Results - Others Tab */}
-              {shareActiveTab === "others" && shareSearchResults.length > 0 && (
-                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 max-h-48 overflow-y-auto">
-                  <div className="space-y-2">
-                    {shareSearchResults.map((user: any) => {
-                      const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email?.split('@')[0] || "Unknown User";
-                      const displayEmail = user?.email || '';
-                      
-                      return (
-                        <div
-                          key={user?.id}
-                          className="flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors cursor-pointer"
-                          onClick={() => handleAddUserToShare(user, "edit")}
-                        >
-                          {user?.avatarUrl ? (
-                            <div className="w-10 h-10 rounded-full overflow-hidden border border-blue-200 flex-shrink-0">
-                              <img
-                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
-                                alt={displayName}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  const target = e.currentTarget;
-                                  target.style.display = 'none';
-                                  const parent = target.parentElement;
-                                  if (parent) {
-                                    const fallback = document.createElement('div');
-                                    fallback.className = 'w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0';
-                                    const span = document.createElement('span');
-                                    span.className = 'text-sm font-medium text-white';
-                                    const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
-                                    const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
-                                    span.textContent = firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
-                                    fallback.appendChild(span);
-                                    parent.appendChild(fallback);
-                                  }
-                                }}
-                              />
-                            </div>
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
-                              <span className="text-sm font-medium text-white">
-                                {(() => {
-                                  const firstInitial = user?.firstName?.[0]?.toUpperCase() || '';
-                                  const lastInitial = user?.lastName?.[0]?.toUpperCase() || '';
-                                  return firstInitial && lastInitial ? `${firstInitial}${lastInitial}` : displayName.charAt(0).toUpperCase();
-                                })()}
-                              </span>
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-normal text-black">
-                              {displayName}
-                            </div>
-                            {displayEmail && (
-                              <div className="text-xs text-gray-500 truncate">
-                                {displayEmail}
-                              </div>
-                            )}
-                          </div>
-                          <Button
-                            size="sm"
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddUserToShare(user, "edit");
-                            }}
-                            className="h-9 px-4"
-                          >
-                            Add
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
               {/* No Results Messages */}
               {shareActiveTab === "friends" && shareSearchTerm.trim() && filteredFriendsForShare.length === 0 && (
                 <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 text-center">
                   <p className="text-sm text-gray-500">No friends found</p>
-                </div>
-              )}
-              {shareActiveTab === "others" && shareSearchTerm.trim() && !isShareSearching && shareSearchResults.length === 0 && (
-                <div className="mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 text-center">
-                  <p className="text-sm text-gray-500">No users found</p>
                 </div>
               )}
             </div>
