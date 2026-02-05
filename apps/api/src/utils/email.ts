@@ -227,7 +227,7 @@ function getWelcomeEmailTemplate(fullName: string): string {
       background-color: #ffffff;
     }
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       padding: 40px 30px;
       text-align: center;
     }
@@ -712,7 +712,7 @@ function getSubscriptionEmailTemplate({
       background-color: #ffffff;
     }
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       padding: 40px 30px;
       text-align: center;
     }
@@ -1178,7 +1178,7 @@ function getShareNotificationEmailTemplate({
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       padding: 40px 30px;
       text-align: center;
     }
@@ -1934,7 +1934,7 @@ function getEmailVerificationCodeTemplate(code: string, firstName?: string): str
       background-color: #ffffff;
     }
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       padding: 40px 30px;
       text-align: center;
     }
