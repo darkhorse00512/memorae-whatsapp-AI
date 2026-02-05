@@ -7,7 +7,7 @@ export function DashboardHeader() {
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <Image src="/crack-on-logo.png" alt="CrackOn" width={180} height={45} priority />
+            <Image src="/crackon.webp" alt="CrackOn" width={180} height={45} priority />
           </div>
           <div className="flex items-center space-x-4">
             <UserAvatarMenu />

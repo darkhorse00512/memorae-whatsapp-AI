@@ -109,7 +109,7 @@ export default function SignInClient() {
           {/* Logo + Title */}
           <div className="space-y-3 flex flex-col items-center justify-center">
             <Image
-              src="/crack-on-logo.png"
+              src="/crackon.webp"
               alt="CrackOn"
               width={200}
               height={50}
