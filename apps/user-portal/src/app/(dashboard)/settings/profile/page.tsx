@@ -464,6 +464,17 @@ export default function ProfilePage() {
       ? values.avatarUrl.trim() 
       : null; // Use null instead of undefined to explicitly clear the field
     
+    // Format birthday as YYYY-MM-DD string in local timezone to avoid timezone shift issues
+    // When a Date object is converted to ISO string, it uses UTC which can shift the date back by a day
+    const formatBirthdayForSubmission = (date: Date | undefined): string | undefined => {
+      if (!date) return undefined;
+      // Use local timezone components to avoid UTC conversion issues
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+    
     const mutationData: any = {
       firstName: values.firstName,
       lastName: values.lastName,
@@ -472,7 +483,7 @@ export default function ProfilePage() {
       country: values.country && values.country.trim() !== "" ? values.country : undefined,
       ageGroup: values.ageGroup,
       gender: values.gender !== undefined && values.gender !== null ? values.gender : undefined,
-      birthday: values.birthday || undefined,
+      birthday: formatBirthdayForSubmission(values.birthday),
       timezone: values.timezone,
       utcOffset: values.utcOffset,
       // Always include avatarUrl in mutation data (null when removed, URL when set)

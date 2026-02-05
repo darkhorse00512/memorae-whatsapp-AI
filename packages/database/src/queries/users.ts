@@ -349,10 +349,38 @@ export async function updateUser(
 
       // Convert Date to string for the birthday field (date type in DB)
       // Use normalized phone number if phone was updated (normalizedPhone can be null to clear phone)
+      // Format birthday using local timezone components to avoid UTC conversion issues
+      const formatBirthdayForDB = (birthday: Date | string | undefined): string | undefined => {
+        if (!birthday) return undefined;
+        
+        // If it's already a string in YYYY-MM-DD format, use it directly
+        if (typeof birthday === 'string') {
+          // Validate it's in the correct format
+          if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+            return birthday;
+          }
+          // If not in correct format, try to parse it
+          const parsed = new Date(birthday);
+          if (!isNaN(parsed.getTime())) {
+            birthday = parsed;
+          } else {
+            return undefined;
+          }
+        }
+        
+        // If it's a Date object, format using local timezone components (not UTC)
+        // This prevents the date from shifting back by a day
+        const date = birthday as Date;
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+      
       const updateData = {
         ...data,
         ...(data.phone !== undefined ? { phone: normalizedPhone } : {}),
-        birthday: data.birthday ? data.birthday.toISOString().split('T')[0] : undefined,
+        birthday: formatBirthdayForDB(data.birthday),
         updatedAt: new Date(),
       };
 
