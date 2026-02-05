@@ -1874,7 +1874,62 @@ export class CalendarService implements ICalendarService {
         throw new Error('No calendar connected');
       }
 
-      // Search for the event to delete
+      const targetEventId = (intent as any).targetEventId as string | undefined;
+      const targetCalendarId = (intent as any).targetEventCalendarId as string | undefined;
+      const calendarId = targetCalendarId || calendarConnection.calendarId || 'primary';
+
+      // When we have a specific event ID (e.g. from "cancel 2" after listing), delete that exact event
+      if (targetEventId) {
+        logger.info(
+          { userId, targetEventId, calendarId },
+          'Deleting event by ID (from list context)'
+        );
+        const provider = createCalendarProvider(calendarConnection.provider);
+        let fullEventDetails: any = null;
+        try {
+          fullEventDetails = await this.withTokenRefresh(
+            calendarConnection.id,
+            calendarConnection.accessToken!,
+            calendarConnection.refreshToken || null,
+            provider,
+            (token) => provider.getEvent(token, { calendarId, eventId: targetEventId })
+          );
+        } catch (error) {
+          logger.warn({ error, userId, eventId: targetEventId }, 'Failed to fetch event before delete');
+        }
+        await this.withTokenRefresh(
+          calendarConnection.id,
+          calendarConnection.accessToken!,
+          calendarConnection.refreshToken || null,
+          provider,
+          (token) => provider.deleteEvent(token, { calendarId, eventId: targetEventId })
+        );
+        const eventToReturn = fullEventDetails || {
+          id: targetEventId,
+          title: (intent.targetEventTitle as string) || 'Event',
+          start: new Date(),
+          end: new Date(),
+          provider: calendarConnection.provider as 'google' | 'microsoft',
+        };
+        return {
+          success: true,
+          action: 'DELETE',
+          event: {
+            id: eventToReturn.id,
+            title: eventToReturn.title,
+            description: eventToReturn.description,
+            start: new Date(eventToReturn.start),
+            end: new Date(eventToReturn.end),
+            location: eventToReturn.location,
+            provider: calendarConnection.provider as 'google' | 'microsoft',
+            htmlLink: eventToReturn.htmlLink,
+            webLink: eventToReturn.webLink,
+          },
+          message: `Event "${eventToReturn.title || 'Event'}" deleted successfully`,
+        };
+      }
+
+      // Search for the event to delete (by title/query)
       const targetEvents = await this.findTargetEvent(
         userId,
         calendarConnection.provider as 'google' | 'microsoft',
