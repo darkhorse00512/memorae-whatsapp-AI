@@ -4384,6 +4384,22 @@ async function handleSingleEventOperation(
         }
       }
       
+      // CRITICAL: "invite all friends" / "invite friends" - inject all friends as attendees (AI cannot know friend names)
+      const inviteAllFriendsMatch = originalUserText.match(/\b(?:invite|add)\s+(?:all\s+)?(?:my\s+)?friends?\b/i);
+      if (inviteAllFriendsMatch && (isCreate || isUpdate)) {
+        const friends = await getUserFriends(db, userId);
+        const friendEmails = friends
+          .map((f) => (f.email || (f.connectedUser as { email?: string } | null)?.email)?.toLowerCase())
+          .filter((e): e is string => !!e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+        if (friendEmails.length > 0) {
+          intent.attendees = friendEmails; // Replace with all friend emails (AI cannot enumerate friends)
+          logger.info(
+            { userId, friendsAdded: friendEmails.length, originalUserText },
+            'Invite all friends: injected friend emails as attendees'
+          );
+        }
+      }
+
       // Check if user wants Google Meet (check both original user text and action template for keywords)
       const userTextLower = originalUserText.toLowerCase();
       const actionTemplateLower = actionTemplate.toLowerCase();
