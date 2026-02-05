@@ -24,8 +24,7 @@ import {
   COUNTRY_OPTIONS
 } from "@imaginecalendar/database/constants/onboarding";
 import { format } from "date-fns";
-import { uploadToCloudflare } from "@/lib/cloudflare-upload";
-import Image from "next/image";
+import { uploadAvatarToCloudflare } from "@/lib/cloudflare-upload";
 
 // Define the form schema
 const profileSchema = z.object({
@@ -214,26 +213,17 @@ export default function ProfilePage() {
   }, [user]);
 
   // Sync avatar preview when user data changes (after mutation completes)
-  // This ensures the preview is always in sync with the database
+  // This ensures the preview is always in sync with the database avatar_url
   useEffect(() => {
     if (user) {
-      // Only show preview if avatarUrl exists and is not null/empty
+      // Always sync avatarPreview with user.avatarUrl from database
+      // This ensures the display always uses avatar_url as the source of truth
       if (user.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== "") {
-        // Only update if different to avoid unnecessary re-renders
-        setAvatarPreview((prev) => {
-          if (prev !== user.avatarUrl) {
-            return user.avatarUrl;
-          }
-          return prev;
-        });
+        // Update preview to match database avatar_url
+        setAvatarPreview(user.avatarUrl);
       } else {
-        // avatarUrl is null or empty - show initials
-        setAvatarPreview((prev) => {
-          if (prev !== null) {
-            return null;
-          }
-          return prev;
-        });
+        // avatarUrl is null or empty in database - clear preview to show initials
+        setAvatarPreview(null);
       }
     }
   }, [user?.avatarUrl]);
@@ -331,31 +321,47 @@ export default function ProfilePage() {
 
     setSelectedAvatarFile(file);
     
-    // Create preview
+    // Create temporary preview for immediate feedback (optional, for better UX)
     const reader = new FileReader();
     reader.onloadend = () => {
       setAvatarPreview(reader.result as string);
     };
     reader.readAsDataURL(file);
-
-    // Upload to Cloudflare
+    
+    // Upload avatar to Cloudflare using dedicated avatar upload endpoint
     setIsUploadingAvatar(true);
     try {
-      const uploadResult = await uploadToCloudflare(file, user?.id || "");
-      
-      if (uploadResult.success && uploadResult.url) {
-        // Update form value with Cloudflare URL
-        setValue("avatarUrl", uploadResult.url, { shouldValidate: true, shouldDirty: true });
-        // Update preview to use Cloudflare URL (not FileReader data URL)
-        setAvatarPreview(uploadResult.url);
-        toast({
-          title: "Avatar uploaded",
-          description: "Your profile image has been uploaded successfully.",
-          variant: "success",
-        });
-      } else {
-        throw new Error(uploadResult.error || "Upload failed");
+      // Upload avatar using dedicated endpoint that saves to /avatar path with storage URL
+      const result = await uploadAvatarToCloudflare(file, user?.id || "");
+
+      // Same check as files page: if (!result.success) { throw new Error(result.error || "Upload failed"); }
+      if (!result.success) {
+        throw new Error(result.error || "Upload failed");
       }
+
+      // Same pattern as files page: cloudflareUrl: result.url!
+      // Files page uses: cloudflareUrl: result.url!
+      if (!result.url) {
+        throw new Error("Upload succeeded but no URL was returned");
+      }
+
+      // Validate URL format (should be Cloudflare R2 URL, not data URL)
+      if (result.url.startsWith('data:')) {
+        throw new Error("Failed to upload to Cloudflare. Please try again.");
+      }
+
+      // Update form value with Cloudflare URL (same as files page uses result.url!)
+      // Files page: cloudflareUrl: result.url!
+      setValue("avatarUrl", result.url, { shouldValidate: true, shouldDirty: true });
+      
+      // Replace temporary preview with Cloudflare URL (same URL format as files page)
+      setAvatarPreview(result.url);
+      
+      toast({
+        title: "Avatar uploaded",
+        description: "Your profile image has been uploaded successfully.",
+        variant: "success",
+      });
     } catch (error) {
       console.error("Avatar upload error:", error);
       toast({
@@ -546,29 +552,36 @@ export default function ProfilePage() {
               <div className="flex items-center gap-4">
                 {/* Avatar Display */}
                 <div className="relative">
-                  {avatarPreview && avatarPreview !== null && typeof avatarPreview === 'string' && avatarPreview.trim() !== "" ? (
-                    <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
-                      <Image
-                        src={avatarPreview}
-                        alt="Profile"
-                        fill
-                        className="object-cover"
-                        unoptimized
-                        onError={(e) => {
-                          console.error("Avatar image failed to load:", avatarPreview, e);
-                          // If image fails to load, fall back to initials
-                          // Only set to null if it's actually a URL (not a data URL)
-                          if (avatarPreview && !avatarPreview.startsWith('data:')) {
-                            setAvatarPreview(null);
-                          }
-                        }}
-                      />
-                    </div>
-                  ) : (
-                    <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${getAvatarColor()} flex items-center justify-center text-white font-semibold text-2xl border-2 border-gray-200`}>
-                      {getInitials()}
-                    </div>
-                  )}
+                  {(() => {
+                    // Always use user.avatarUrl from database as primary source (avatar_url field)
+                    // avatarPreview is only for temporary preview during upload
+                    const displayUrl = user?.avatarUrl && user.avatarUrl !== null && typeof user.avatarUrl === 'string' && user.avatarUrl.trim() !== ""
+                      ? user.avatarUrl
+                      : (avatarPreview && avatarPreview !== null && typeof avatarPreview === 'string' && avatarPreview.trim() !== "" ? avatarPreview : null);
+                    
+                    return displayUrl ? (
+                      <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200">
+                        {/* Use regular img tag like files page, not Next.js Image component */}
+                        <img
+                          src={displayUrl}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            console.error("Avatar image failed to load:", displayUrl, e);
+                            // If image fails to load, fall back to initials
+                            // Only set to null if it's actually a URL (not a data URL)
+                            if (displayUrl && !displayUrl.startsWith('data:')) {
+                              setAvatarPreview(null);
+                            }
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${getAvatarColor()} flex items-center justify-center text-white font-semibold text-2xl border-2 border-gray-200`}>
+                        {getInitials()}
+                      </div>
+                    );
+                  })()}
                   {isUploadingAvatar && (
                     <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
                       <Loader2 className="h-6 w-6 text-white animate-spin" />

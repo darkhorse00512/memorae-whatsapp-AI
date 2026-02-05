@@ -10,7 +10,6 @@ import {
 } from "@imaginecalendar/ui/dropdown-menu";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
-import Image from "next/image";
 import { useTRPC } from "@/trpc/client";
 import { useQuery } from "@tanstack/react-query";
 
@@ -105,12 +104,11 @@ export function UserAvatarMenu() {
         >
           {avatarUrl && avatarUrl !== null && typeof avatarUrl === 'string' && avatarUrl.trim() !== "" ? (
             <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0 shadow-sm border-2 border-white/20">
-              <Image
+              {/* Use regular img tag like files page, not Next.js Image component */}
+              <img
                 src={avatarUrl}
                 alt={userName}
-                fill
-                className="object-cover"
-                unoptimized
+                className="w-full h-full object-cover"
                 onError={(e) => {
                   console.error("Avatar image failed to load in header:", avatarUrl, e);
                 }}
