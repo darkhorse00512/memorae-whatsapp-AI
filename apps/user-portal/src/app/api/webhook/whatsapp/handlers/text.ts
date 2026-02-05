@@ -4394,7 +4394,7 @@ async function handleSingleEventOperation(
           
           if (listContext && listContext.type === 'event' && listContext.items.length > 0) {
             const cachedEvent = listContext.items.find((item: any) => item.number === eventNumber);
-            if (cachedEvent && cachedEvent.name) {
+            if (cachedEvent && cachedEvent.id) {
               logger.info(
                 {
                   userId,
@@ -4403,13 +4403,13 @@ async function handleSingleEventOperation(
                   cachedEventName: cachedEvent.name,
                   cachedCalendarId: cachedEvent.calendarId,
                 },
-                'Found event in list context, updating intent with actual event name'
+                'Found event in list context, using event ID for precise deletion'
               );
-              // Update intent with the actual event name from the list
-              intent.targetEventTitle = cachedEvent.name;
-              // Store calendarId if available for later use
+              // Use event ID directly to avoid wrong-match when multiple events share the same title
+              (intent as any).targetEventId = cachedEvent.id;
+              intent.targetEventTitle = cachedEvent.name ?? intent.targetEventTitle;
               if (cachedEvent.calendarId) {
-                (intent as any).calendarId = cachedEvent.calendarId;
+                (intent as any).targetEventCalendarId = cachedEvent.calendarId;
               }
             } else {
               logger.warn(
