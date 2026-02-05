@@ -1,5 +1,5 @@
 import type { Database } from '@imaginecalendar/database/client';
-import { getVerifiedWhatsappNumberByPhone, logIncomingWhatsAppMessage, logOutgoingWhatsAppMessage, getRecentMessageHistory, getPrimaryCalendar, getWhatsAppCalendars, getUserAddresses, getUserFriends, getUserById } from '@imaginecalendar/database/queries';
+import { getVerifiedWhatsappNumberByPhone, logIncomingWhatsAppMessage, logOutgoingWhatsAppMessage, getRecentMessageHistory, getPrimaryCalendar, getWhatsAppCalendars, getUserAddresses, getUserFriends, getUserFriendFolders, getUserById } from '@imaginecalendar/database/queries';
 import { logger } from '@imaginecalendar/logger';
 import { WhatsAppService, matchesVerificationPhrase } from '@imaginecalendar/whatsapp';
 import { WhatsappTextAnalysisService, IntentAnalysisService, type CalendarIntent, calendarIntentSchema } from '@imaginecalendar/ai-services';
@@ -4397,6 +4397,36 @@ async function handleSingleEventOperation(
             { userId, friendsAdded: friendEmails.length, originalUserText },
             'Invite all friends: injected friend emails as attendees'
           );
+        }
+      }
+
+      // CRITICAL: "invite office contacts" / "invite work contacts" / "invite [folder] contacts" - inject friends from that folder
+      const inviteFolderContactsMatch = originalUserText.match(/\b(?:invite|add)\s+([a-z]+)\s+contacts?\b/i);
+      if (inviteFolderContactsMatch && inviteFolderContactsMatch[1] && (isCreate || isUpdate)) {
+        const folderNameMatch = inviteFolderContactsMatch[1].trim();
+        const folders = await getUserFriendFolders(db, userId);
+        const matchingFolder = folders.find(
+          (f) => f.name.toLowerCase().trim() === folderNameMatch.toLowerCase()
+        );
+        if (matchingFolder) {
+          const allFriends = await getUserFriends(db, userId);
+          const folderFriends = allFriends.filter(
+            (f) => (f as { folderId?: string | null }).folderId === matchingFolder.id
+          );
+          const friendEmails = folderFriends
+            .map((f) => (f.email || (f.connectedUser as { email?: string } | null)?.email)?.toLowerCase())
+            .filter((e): e is string => !!e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+          if (friendEmails.length > 0) {
+            intent.attendees = friendEmails;
+            // Clear location if AI wrongly parsed folder name (e.g. "office") as location
+            if (intent.location?.toLowerCase().trim() === matchingFolder.name.toLowerCase()) {
+              intent.location = '';
+            }
+            logger.info(
+              { userId, folderName: matchingFolder.name, friendsAdded: friendEmails.length, originalUserText },
+              'Invite [folder] contacts: injected friend emails from folder'
+            );
+          }
         }
       }
 
