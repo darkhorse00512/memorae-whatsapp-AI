@@ -64,8 +64,21 @@ export function getPlanLimits(metadata: Record<string, unknown> | null): PlanLim
       : defaultLimits.maxFriends;
   }
   
+  // IMPORTANT: Beta, silver/pro, and gold users have unlimited events
+  // Override maxEvents to null for non-free tiers (similar to maxFriends logic)
+  let maxEvents: number | null;
+  if (tier !== 'free') {
+    // Silver/pro, gold, and beta users always get unlimited events
+    maxEvents = null;
+  } else {
+    // For free tier, use the value from limits if set, otherwise use default (15)
+    maxEvents = limits.maxEvents !== undefined 
+      ? limits.maxEvents 
+      : defaultLimits.maxEvents;
+  }
+  
   return {
-    maxEvents: limits.maxEvents ?? defaultLimits.maxEvents,
+    maxEvents: maxEvents,
     maxCalendars: limits.maxCalendars ?? defaultLimits.maxCalendars,
     hasReminders: limits.hasReminders ?? defaultLimits.hasReminders,
     hasNotes: limits.hasNotes ?? defaultLimits.hasNotes,

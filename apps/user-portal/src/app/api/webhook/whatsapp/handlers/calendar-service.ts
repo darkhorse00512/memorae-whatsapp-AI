@@ -588,6 +588,12 @@ export class CalendarService implements ICalendarService {
           // Get plan limits from metadata (same as web)
           const limits = getPlanLimits(metadata);
           
+          // IMPORTANT: Beta, silver/pro, and gold users have unlimited events
+          // Override maxEvents to null for non-free tiers (similar to maxFriends logic)
+          if (tier !== 'free') {
+            limits.maxEvents = null;
+          }
+          
           // Only check limit if maxEvents is not null (unlimited)
           // If maxEvents is null, user has unlimited events
           if (limits.maxEvents !== null) {
