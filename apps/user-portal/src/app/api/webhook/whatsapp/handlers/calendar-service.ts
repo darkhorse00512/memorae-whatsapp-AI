@@ -2919,4 +2919,58 @@ export class CalendarService implements ICalendarService {
       return [];
     }
   }
+
+  /**
+   * Compute the next available start time after the latest conflicting event (for "Leave as is" flow).
+   * Returns startDate (YYYY-MM-DD) and startTime (HH:MM) in the user's calendar timezone.
+   */
+  async getNextAvailableStartAfterConflicts(
+    userId: string,
+    conflictEvents: CalendarEvent[],
+    bufferMinutes: number = 30
+  ): Promise<{ startDate: string; startTime: string }> {
+    if (conflictEvents.length === 0) {
+      throw new Error('getNextAvailableStartAfterConflicts requires at least one conflict event');
+    }
+    const calendarConnection = await getPrimaryCalendar(this.db, userId);
+    if (!calendarConnection?.accessToken) {
+      throw new Error('No active calendar connection');
+    }
+    const timezone = await this.getUserTimezone(userId, calendarConnection);
+    const latestEnd = new Date(
+      Math.max(...conflictEvents.map((c) => new Date(c.end).getTime()))
+    );
+    const newStart = new Date(latestEnd.getTime() + bufferMinutes * 60 * 1000);
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(newStart);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    const year = get('year');
+    const month = get('month');
+    const day = get('day');
+    const hour = get('hour');
+    const minute = get('minute');
+    const startDate = `${year}-${month}-${day}`;
+    const startTime = `${hour}:${minute}`;
+    logger.info(
+      {
+        userId,
+        latestEnd: latestEnd.toISOString(),
+        newStart: newStart.toISOString(),
+        bufferMinutes,
+        startDate,
+        startTime,
+        timezone,
+      },
+      'Computed next available start after conflicts'
+    );
+    return { startDate, startTime };
+  }
 }
