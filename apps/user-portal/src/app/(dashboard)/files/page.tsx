@@ -1425,17 +1425,54 @@ export default function FilesPage() {
                                       {shares.slice(0, 2).map((share: any, idx: number) => {
                                         const user = share.sharedWithUser;
                                         if (!user) return null;
+                                        // Always use firstName + lastName for initials
+                                        const getInitials = () => {
+                                          if (user.firstName && user.lastName) {
+                                            const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                            const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                            if (firstInitial && lastInitial) {
+                                              return `${firstInitial}${lastInitial}`;
+                                            }
+                                          }
+                                          // Fallback: use firstName only
+                                          if (user.firstName && user.firstName.trim().length > 0) {
+                                            return user.firstName.trim()[0].toUpperCase();
+                                          }
+                                          return "U";
+                                        };
                                         return (
                                           <div
                                             key={share.id}
-                                            className={cn(
-                                              "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                              "bg-gradient-to-br from-blue-500 to-blue-600"
-                                            )}
+                                            className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                             style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
-                                            title={user.firstName || user.name || user.email || "User"}
+                                            title={getSharedUserDisplayName(user)}
                                           >
-                                            {(user.firstName?.[0] || user.name?.[0] || user.email?.[0] || "U").toUpperCase()}
+                                            {user.avatarUrl ? (
+                                              <img
+                                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                                alt={getSharedUserDisplayName(user)}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                  // Fallback to initials if image fails to load
+                                                  const target = e.currentTarget;
+                                                  target.style.display = 'none';
+                                                  const parent = target.parentElement;
+                                                  if (parent) {
+                                                    const fallback = document.createElement('div');
+                                                    fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                                    fallback.textContent = getInitials();
+                                                    parent.appendChild(fallback);
+                                                  }
+                                                }}
+                                              />
+                                            ) : (
+                                              <div className={cn(
+                                                "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                                getAvatarColor(user.id)
+                                              )}>
+                                                {getInitials()}
+                                              </div>
+                                            )}
                                           </div>
                                         );
                                       })}
