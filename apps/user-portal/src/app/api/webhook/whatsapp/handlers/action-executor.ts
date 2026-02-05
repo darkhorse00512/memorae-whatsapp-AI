@@ -10469,10 +10469,27 @@ export class ActionExecutor {
         }, 'Event query result');
         
         if (queryResult.success && queryResult.events && queryResult.events.length > 0) {
-          // Use the first matching event
-          event = queryResult.events[0];
+          // When multiple events match, pick the BEST match by title (not just first) for consistent results
+          const searchLower = actionText.toLowerCase().trim();
+          const searchWords = searchLower.split(/\s+/).filter((w) => w.length > 0);
+          const scoreEvent = (e: { title?: string }) => {
+            const title = (e.title || '').toLowerCase().trim();
+            if (!title) return -1;
+            if (title === searchLower) return 1000; // Exact match
+            if (title.startsWith(searchLower) || searchLower.startsWith(title)) return 500; // Prefix match
+            const titleWords = title.split(/\s+/).filter((w) => w.length > 0);
+            const matchingWords = searchWords.filter((sw) => titleWords.some((tw) => tw === sw || tw.includes(sw) || sw.includes(tw)));
+            const wordScore = matchingWords.length * 50;
+            const lengthBonus = title.length; // Prefer more specific (longer) titles when word match is equal
+            return wordScore + lengthBonus / 100;
+          };
+          const sorted = [...queryResult.events].sort((a, b) => scoreEvent(b) - scoreEvent(a));
+          event = sorted[0];
           eventId = event.id;
-          logger.info({ userId: this.userId, eventId, eventTitle: event.title }, 'Found event by title');
+          logger.info(
+            { userId: this.userId, eventId, eventTitle: event.title, matchCount: queryResult.events.length, chosenFrom: sorted.map((e: any) => e.title) },
+            'Found event by title (best match)'
+          );
         } else {
           logger.warn({ userId: this.userId, searchTitle: actionText }, 'No events found matching title');
         }
