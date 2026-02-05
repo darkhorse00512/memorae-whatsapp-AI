@@ -799,28 +799,32 @@ export class CalendarService implements ICalendarService {
       if (createdEvent.conferenceUrl) {
         (event as any).conferenceUrl = createdEvent.conferenceUrl;
       }
-      if (createdEvent.attendees && createdEvent.attendees.length > 0) {
-        (event as any).attendees = createdEvent.attendees;
+      // Use attendees from provider when available; fallback to what we sent (provider sometimes omits them)
+      const attendeesToUse =
+        createdEvent.attendees && createdEvent.attendees.length > 0
+          ? createdEvent.attendees
+          : createParams.attendees && Array.isArray(createParams.attendees) && createParams.attendees.length > 0
+            ? createParams.attendees.filter((a): a is string => typeof a === 'string' && !!a.trim())
+            : undefined;
+      if (attendeesToUse && attendeesToUse.length > 0) {
+        (event as any).attendees = attendeesToUse;
         logger.info(
           {
             userId,
             eventId: event.id,
-            attendeesFromProvider: createdEvent.attendees,
-            attendeesCountFromProvider: createdEvent.attendees.length,
+            attendeesSource: createdEvent.attendees?.length ? 'provider' : 'createParams',
+            attendeesCount: attendeesToUse.length,
           },
-          '✅ Calendar event created - attendees returned from provider'
+          'Calendar event created - attendees set for confirmation message'
         );
-      } else {
+      } else if (createParams.attendees?.length) {
         logger.warn(
           {
             userId,
             eventId: event.id,
             attendeesSentToProvider: createParams.attendees,
-            attendeesCountSentToProvider: createParams.attendees?.length || 0,
-            attendeesReturnedFromProvider: createdEvent.attendees,
-            attendeesCountReturnedFromProvider: createdEvent.attendees?.length || 0,
           },
-          '⚠️ WARNING: No attendees returned from provider, but attendees were sent!'
+          'No attendees available for confirmation (provider omitted them and createParams had none usable)'
         );
       }
 
@@ -1832,8 +1836,15 @@ export class CalendarService implements ICalendarService {
       if (updatedEvent.conferenceUrl) {
         (event as any).conferenceUrl = updatedEvent.conferenceUrl;
       }
-      if (updatedEvent.attendees && updatedEvent.attendees.length > 0) {
-        (event as any).attendees = updatedEvent.attendees;
+      // Use attendees from provider when available; fallback to what we sent (provider sometimes omits them)
+      const updateAttendeesToUse =
+        updatedEvent.attendees && updatedEvent.attendees.length > 0
+          ? updatedEvent.attendees
+          : finalUpdates.attendees && Array.isArray(finalUpdates.attendees) && finalUpdates.attendees.length > 0
+            ? finalUpdates.attendees.filter((a): a is string => typeof a === 'string' && !!a.trim())
+            : undefined;
+      if (updateAttendeesToUse && updateAttendeesToUse.length > 0) {
+        (event as any).attendees = updateAttendeesToUse;
       }
 
       logger.info({ userId, eventId: event.id }, 'Calendar event updated');
