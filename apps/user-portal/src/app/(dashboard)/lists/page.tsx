@@ -2296,6 +2296,21 @@ export default function ShoppingListPage() {
                                     {shares.slice(0, 2).map((share: any, idx: number) => {
                                       const user = share.sharedWithUser;
                                       if (!user) return null;
+                                      // Always use firstName + lastName for initials
+                                      const getInitials = () => {
+                                        if (user.firstName && user.lastName) {
+                                          const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                          const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                          if (firstInitial && lastInitial) {
+                                            return `${firstInitial}${lastInitial}`;
+                                          }
+                                        }
+                                        // Fallback: use firstName only
+                                        if (user.firstName && user.firstName.trim().length > 0) {
+                                          return user.firstName.trim()[0].toUpperCase();
+                                        }
+                                        return "U";
+                                      };
                                       return (
                                         <div
                                           key={share.id}
@@ -2316,7 +2331,7 @@ export default function ShoppingListPage() {
                                                 if (parent) {
                                                   const fallback = document.createElement('div');
                                                   fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                                  fallback.textContent = getUserInitials(user);
+                                                  fallback.textContent = getInitials();
                                                   parent.appendChild(fallback);
                                                 }
                                               }}
@@ -2326,7 +2341,7 @@ export default function ShoppingListPage() {
                                               "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                               getAvatarColor(user.id)
                                             )}>
-                                              {getUserInitials(user)}
+                                              {getInitials()}
                                             </div>
                                           )}
                                         </div>
@@ -2471,17 +2486,54 @@ export default function ShoppingListPage() {
                                       {shares.slice(0, 2).map((share: any, idx: number) => {
                                         const user = share.sharedWithUser;
                                         if (!user) return null;
+                                        // Always use firstName + lastName for initials
+                                        const getInitials = () => {
+                                          if (user.firstName && user.lastName) {
+                                            const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                            const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                            if (firstInitial && lastInitial) {
+                                              return `${firstInitial}${lastInitial}`;
+                                            }
+                                          }
+                                          // Fallback: use firstName only
+                                          if (user.firstName && user.firstName.trim().length > 0) {
+                                            return user.firstName.trim()[0].toUpperCase();
+                                          }
+                                          return "U";
+                                        };
                                         return (
                                           <div
                                             key={share.id}
-                                            className={cn(
-                                              "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                              getAvatarColor(user.id)
-                                            )}
+                                            className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                             style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
                                             title={getSharedUserDisplayName(user)}
                                           >
-                                            {getUserInitials(user)}
+                                            {user.avatarUrl ? (
+                                              <img
+                                                src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                                alt={getSharedUserDisplayName(user)}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                  // Fallback to initials if image fails to load
+                                                  const target = e.currentTarget;
+                                                  target.style.display = 'none';
+                                                  const parent = target.parentElement;
+                                                  if (parent) {
+                                                    const fallback = document.createElement('div');
+                                                    fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                                    fallback.textContent = getInitials();
+                                                    parent.appendChild(fallback);
+                                                  }
+                                                }}
+                                              />
+                                            ) : (
+                                              <div className={cn(
+                                                "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                                getAvatarColor(user.id)
+                                              )}>
+                                                {getInitials()}
+                                              </div>
+                                            )}
                                           </div>
                                         );
                                       })}
@@ -2703,17 +2755,54 @@ export default function ShoppingListPage() {
                                   {shares.slice(0, 2).map((share: any, idx: number) => {
                                     const user = share.sharedWithUser;
                                     if (!user) return null;
+                                    // Always use firstName + lastName for initials
+                                    const getInitials = () => {
+                                      if (user.firstName && user.lastName) {
+                                        const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                        const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                        if (firstInitial && lastInitial) {
+                                          return `${firstInitial}${lastInitial}`;
+                                        }
+                                      }
+                                      // Fallback: use firstName only
+                                      if (user.firstName && user.firstName.trim().length > 0) {
+                                        return user.firstName.trim()[0].toUpperCase();
+                                      }
+                                      return "U";
+                                    };
                                     return (
                                       <div
                                         key={share.id}
-                                        className={cn(
-                                          "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                                          getAvatarColor(user.id)
-                                        )}
+                                        className="w-6 h-6 rounded-full overflow-hidden border-2 border-white flex-shrink-0"
                                         style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
                                         title={getSharedUserDisplayName(user)}
                                       >
-                                        {getUserInitials(user)}
+                                        {user.avatarUrl ? (
+                                          <img
+                                            src={convertAvatarUrlToPublic(user.avatarUrl) || ""}
+                                            alt={getSharedUserDisplayName(user)}
+                                            className="w-full h-full object-cover"
+                                            onError={(e) => {
+                                              // Fallback to initials if image fails to load
+                                              const target = e.currentTarget;
+                                              target.style.display = 'none';
+                                              const parent = target.parentElement;
+                                              if (parent) {
+                                                const fallback = document.createElement('div');
+                                                fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
+                                                fallback.textContent = getInitials();
+                                                parent.appendChild(fallback);
+                                              }
+                                            }}
+                                          />
+                                        ) : (
+                                          <div className={cn(
+                                            "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                                            getAvatarColor(user.id)
+                                          )}>
+                                            {getInitials()}
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   })}
@@ -2856,6 +2945,21 @@ export default function ShoppingListPage() {
                                     {shares.slice(0, 2).map((share: any, idx: number) => {
                                       const user = share.sharedWithUser;
                                       if (!user) return null;
+                                      // Always use firstName + lastName for initials
+                                      const getInitials = () => {
+                                        if (user.firstName && user.lastName) {
+                                          const firstInitial = user.firstName.trim()[0]?.toUpperCase() || "";
+                                          const lastInitial = user.lastName.trim()[0]?.toUpperCase() || "";
+                                          if (firstInitial && lastInitial) {
+                                            return `${firstInitial}${lastInitial}`;
+                                          }
+                                        }
+                                        // Fallback: use firstName only
+                                        if (user.firstName && user.firstName.trim().length > 0) {
+                                          return user.firstName.trim()[0].toUpperCase();
+                                        }
+                                        return "U";
+                                      };
                                       return (
                                         <div
                                           key={share.id}
@@ -2876,7 +2980,7 @@ export default function ShoppingListPage() {
                                                 if (parent) {
                                                   const fallback = document.createElement('div');
                                                   fallback.className = 'w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-semibold';
-                                                  fallback.textContent = getUserInitials(user);
+                                                  fallback.textContent = getInitials();
                                                   parent.appendChild(fallback);
                                                 }
                                               }}
@@ -2886,7 +2990,7 @@ export default function ShoppingListPage() {
                                               "w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                                               getAvatarColor(user.id)
                                             )}>
-                                              {getUserInitials(user)}
+                                              {getInitials()}
                                             </div>
                                           )}
                                         </div>
