@@ -31,6 +31,10 @@ const pendingRejectedReminderCreate = new Map<string, PendingRejectedReminderCre
 
 const PENDING_REJECTED_TTL_MINUTES = 5;
 
+/** Last created event per user (for "change to the 5th of Feb" follow-up after creating an event). TTL 5 min. */
+const lastCreatedEventCache = new Map<string, { title: string; timestamp: number }>();
+const LAST_CREATED_EVENT_TTL = 5 * 60 * 1000;
+
 /** Common shopping item typos → correct spelling (lowercase for case-insensitive match) */
 const SHOPPING_ITEM_TYPO_MAP: Record<string, string> = {
   chickeb: 'chicken',
@@ -695,6 +699,9 @@ export async function handleTextMessage(
         
         // Format and send success message
         if (result.success && result.event) {
+          lastCreatedEventCache.set(userId, { title: result.event.title || 'Event', timestamp: Date.now() });
+          setTimeout(() => lastCreatedEventCache.delete(userId), LAST_CREATED_EVENT_TTL);
+
           const event = result.event;
           const fullEvent = event as { conferenceUrl?: string; attendees?: string[] };
           const eventDate = new Date(event.start);
@@ -1101,6 +1108,31 @@ async function processAIResponse(
           );
           titleType = 'event';
           actionTemplate = `Update an event: ${lastViewed.title} - changes: time to ${timeStr} - calendar: primary`;
+        }
+      }
+    }
+
+    // CRITICAL: "Change to the 5th of Feb" after creating an event - update the event we just created
+    // When user just created an event and says "change to the 5th of Feb", AI may ask for clarification
+    if (originalUserText) {
+      const dateChangeMatch = originalUserText.match(/\b(?:change to|move to|reschedule to)\s+(?:the\s+)?(.+)$/i)
+        || originalUserText.match(/\b(?:change|move|reschedule)\s+(?:the\s+date\s+to|it\s+to)\s+(?:the\s+)?(.+)$/i)
+        || originalUserText.match(/\b(?:change\s+the\s+date\s+to)\s+(?:the\s+)?(.+)$/i);
+      const datePart = dateChangeMatch?.[1]?.trim();
+      const looksLikeDate = datePart && (
+        /\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(datePart) ||
+        /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?/i.test(datePart) ||
+        /(?:today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i.test(datePart)
+      );
+      if (looksLikeDate && datePart) {
+        const lastCreated = lastCreatedEventCache.get(userId);
+        if (lastCreated && Date.now() - lastCreated.timestamp < LAST_CREATED_EVENT_TTL) {
+          logger.info(
+            { userId, userText: originalUserText, lastCreatedTitle: lastCreated.title, datePart },
+            'Overriding to event update: user changing date after creating event'
+          );
+          titleType = 'event';
+          actionTemplate = `Update an event: ${lastCreated.title} - changes: date to ${datePart} - calendar: primary`;
         }
       }
     }
@@ -5642,6 +5674,9 @@ async function handleSingleEventOperation(
     let responseMessage: string;
     if (result.success) {
       if (result.action === 'CREATE' && result.event) {
+        lastCreatedEventCache.set(userId, { title: result.event.title || 'Event', timestamp: Date.now() });
+        setTimeout(() => lastCreatedEventCache.delete(userId), LAST_CREATED_EVENT_TTL);
+
         const fullEvent = result.event as any; // Access conferenceUrl and attendees if available
         
         // Format time as 24-hour format (e.g., "13:40")
