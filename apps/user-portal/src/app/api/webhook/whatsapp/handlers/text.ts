@@ -1061,8 +1061,30 @@ async function processAIResponse(
       .map(l => l.trim())
       .filter(l => l.length > 0 && !l.startsWith('Title:'));
     
-    const actionTemplate = actionLines.join('\n');
-    
+    let actionTemplate = actionLines.join('\n');
+
+    // CRITICAL: "Cancel N" / "Delete N" after events list - override wrong AI routing to reminder
+    // When user says "cancel 17" after listing events, AI may wrongly return Title: reminder + "Delete a reminder: Paul"
+    if (originalUserText) {
+      const cancelDeleteMatch = originalUserText.match(/\b(?:cancel|delete|remove)\s+(\d+)\b/i);
+      if (cancelDeleteMatch && cancelDeleteMatch[1]) {
+        const eventNumber = cancelDeleteMatch[1];
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const listContext = (executor as any).getListContext();
+        if (listContext?.type === 'event' && listContext.items?.length > 0) {
+          const hasNumber = listContext.items.some((item: any) => String(item.number) === eventNumber);
+          if (hasNumber) {
+            logger.info(
+              { userId, userText: originalUserText, eventNumber, aiTitle: titleType, aiTemplate: actionTemplate?.substring(0, 80) },
+              'Overriding to event deletion: user referred to event by number after listing'
+            );
+            titleType = 'event';
+            actionTemplate = `Delete an event: ${eventNumber} - calendar: primary`;
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show X list" - show items in list X. Must run before AI routing.
     if (originalUserText) {
       const showListMatch = originalUserText.match(
