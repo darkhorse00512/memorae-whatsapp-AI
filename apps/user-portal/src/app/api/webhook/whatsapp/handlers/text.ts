@@ -1085,6 +1085,26 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Change to 7pm" after viewing an event - override wrong AI routing to reminder
+    // When user just saw "Event Overview" for Paul and says "change to 7pm", AI may return Update a reminder: Paul
+    if (originalUserText && titleType === 'reminder' && /^Update a reminder:/i.test(actionTemplate)) {
+      const timeChangeMatch = originalUserText.match(/\b(?:change to|move to|reschedule to|make it|change time to|set to)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm))\b/i)
+        || originalUserText.match(/\b(?:change|move|reschedule)\s+(?:it\s+)?to\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm))\b/i);
+      if (timeChangeMatch && timeChangeMatch[1]) {
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const lastViewed = (executor as any).getLastViewedEvent?.() ?? null;
+        if (lastViewed) {
+          const timeStr = parseTime(timeChangeMatch[1].trim());
+          logger.info(
+            { userId, userText: originalUserText, lastViewedTitle: lastViewed.title, parsedTime: timeStr },
+            'Overriding to event update: user changing time after viewing event'
+          );
+          titleType = 'event';
+          actionTemplate = `Update an event: ${lastViewed.title} - changes: time to ${timeStr} - calendar: primary`;
+        }
+      }
+    }
+
     // CRITICAL: "Show X list" - show items in list X. Must run before AI routing.
     if (originalUserText) {
       const showListMatch = originalUserText.match(

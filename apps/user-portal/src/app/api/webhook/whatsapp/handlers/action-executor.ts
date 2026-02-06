@@ -138,6 +138,10 @@ export interface ParsedAction {
 const listContextCache = new Map<string, { type: 'tasks' | 'notes' | 'shopping' | 'event' | 'reminder' | 'document', items: Array<{ id: string, number: number, name?: string, calendarId?: string }>, folderRoute?: string }>();
 const LIST_CONTEXT_TTL = 10 * 60 * 1000; // 10 minutes
 
+// Last viewed event per user (for "change to 7pm" follow-up after showing event details)
+const lastViewedEventCache = new Map<string, { title: string; eventId: string; calendarId: string; timestamp: number }>();
+const LAST_VIEWED_EVENT_TTL = 3 * 60 * 1000; // 3 minutes
+
 export class ActionExecutor {
   // Constants for date parsing - defined once to avoid repetition
   private static readonly MONTH_NAMES = ['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -301,6 +305,15 @@ export class ActionExecutor {
    */
   private getListContext(): { type: 'tasks' | 'notes' | 'shopping' | 'event' | 'reminder' | 'document', items: Array<{ id: string, number: number, name?: string, calendarId?: string }>, folderRoute?: string } | null {
     return listContextCache.get(this.userId) || null;
+  }
+
+  /**
+   * Get last viewed event (for "change to 7pm" follow-up). Used by text handler to override reminder -> event update.
+   */
+  getLastViewedEvent(): { title: string; eventId: string; calendarId: string; timestamp: number } | null {
+    const entry = lastViewedEventCache.get(this.userId);
+    if (!entry || Date.now() - entry.timestamp > LAST_VIEWED_EVENT_TTL) return null;
+    return entry;
   }
   
   /**
@@ -10516,6 +10529,15 @@ export class ActionExecutor {
 
       const fullEvent = eventDetailsResult.event as any;
       const eventStart = new Date(fullEvent.start);
+
+      // Store last viewed event so "change to 7pm" follow-up updates this event, not a reminder
+      lastViewedEventCache.set(this.userId, {
+        title: fullEvent.title || 'Event',
+        eventId: eventId!,
+        calendarId,
+        timestamp: Date.now(),
+      });
+      setTimeout(() => lastViewedEventCache.delete(this.userId), LAST_VIEWED_EVENT_TTL);
 
       // Format time as 24-hour format (e.g., "13:40")
       const eventTime = eventStart.toLocaleTimeString('en-US', {
