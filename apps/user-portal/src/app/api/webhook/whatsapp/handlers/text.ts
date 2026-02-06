@@ -4374,64 +4374,38 @@ async function handleSingleEventOperation(
     try {
       intent = parseEventTemplateToIntent(actionTemplate, isCreate, isUpdate, isDelete);
       
-      // Check if this is a number-based deletion (e.g., "Delete an event: 1")
+      // Resolve delete target from list context when available (avoids wrong-match for similar titles)
       if (isDelete && intent.targetEventTitle) {
-        const eventNumberMatch = intent.targetEventTitle.match(/^(\d+)$/);
-        if (eventNumberMatch && eventNumberMatch[1]) {
-          const eventNumber = parseInt(eventNumberMatch[1], 10);
-          logger.info(
-            {
-              userId,
-              eventNumber,
-              originalTargetEventTitle: intent.targetEventTitle,
-            },
-            'Detected number-based event deletion, checking list context'
-          );
-          
-          // Get list context from ActionExecutor to find the actual event
-          const executor = new ActionExecutor(db, userId, whatsappService, recipient);
-          const listContext = (executor as any).getListContext();
-          
-          if (listContext && listContext.type === 'event' && listContext.items.length > 0) {
+        const executor = new ActionExecutor(db, userId, whatsappService, recipient);
+        const listContext = (executor as any).getListContext();
+
+        if (listContext && listContext.type === 'event' && listContext.items.length > 0) {
+          const eventNumberMatch = intent.targetEventTitle.match(/^(\d+)$/);
+          const targetLower = intent.targetEventTitle.trim().toLowerCase();
+
+          // 1. Number-based: "Delete an event: 2"
+          if (eventNumberMatch && eventNumberMatch[1]) {
+            const eventNumber = parseInt(eventNumberMatch[1], 10);
             const cachedEvent = listContext.items.find((item: any) => item.number === eventNumber);
-            if (cachedEvent && cachedEvent.id) {
-              logger.info(
-                {
-                  userId,
-                  eventNumber,
-                  cachedEventId: cachedEvent.id,
-                  cachedEventName: cachedEvent.name,
-                  cachedCalendarId: cachedEvent.calendarId,
-                },
-                'Found event in list context, using event ID for precise deletion'
-              );
-              // Use event ID directly to avoid wrong-match when multiple events share the same title
+            if (cachedEvent?.id) {
               (intent as any).targetEventId = cachedEvent.id;
               intent.targetEventTitle = cachedEvent.name ?? intent.targetEventTitle;
-              if (cachedEvent.calendarId) {
-                (intent as any).targetEventCalendarId = cachedEvent.calendarId;
-              }
-            } else {
-              logger.warn(
-                {
-                  userId,
-                  eventNumber,
-                  listContextType: listContext.type,
-                  itemsCount: listContext.items.length,
-                },
-                'Event number not found in list context'
-              );
+              if (cachedEvent.calendarId) (intent as any).targetEventCalendarId = cachedEvent.calendarId;
             }
-          } else {
-            logger.warn(
-              {
-                userId,
-                eventNumber,
-                hasListContext: !!listContext,
-                listContextType: listContext?.type,
-              },
-              'No event list context available for number-based deletion'
+          }
+          // 2. Title-based with exact match: "Delete Office meeting" when list has "Office meeting", "Office meeting-4", etc.
+          else {
+            const exactMatch = listContext.items.find(
+              (item: any) => (item.name ?? '').trim().toLowerCase() === targetLower
             );
+            if (exactMatch?.id) {
+              logger.info(
+                { userId, targetTitle: intent.targetEventTitle, matchedId: exactMatch.id },
+                'Found exact title match in list context for precise deletion'
+              );
+              (intent as any).targetEventId = exactMatch.id;
+              if (exactMatch.calendarId) (intent as any).targetEventCalendarId = exactMatch.calendarId;
+            }
           }
         }
       }
