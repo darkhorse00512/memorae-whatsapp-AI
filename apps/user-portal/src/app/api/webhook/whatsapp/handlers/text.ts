@@ -2921,9 +2921,10 @@ async function processAIResponse(
     
     // Handle event operations (create, update, delete, view, show)
     if (titleType === 'event') {
+      const isEventDelete = actionTemplate.trim().toLowerCase().startsWith('delete an event:');
       // CRITICAL: First, check if user wants to view an event by number, regardless of what AI generated
-      // This catches cases like "show meeting info for number 5" even if AI generates unexpected responses
-      if (originalUserText) {
+      // Skip view detection when user clearly asked to DELETE (e.g. "Cancel 17" -> Delete an event: 17)
+      if (originalUserText && !isEventDelete) {
         const userTextLower = originalUserText.toLowerCase();
         // Extract numbers from user text
         const extractNumbers = (text: string): number[] => {
