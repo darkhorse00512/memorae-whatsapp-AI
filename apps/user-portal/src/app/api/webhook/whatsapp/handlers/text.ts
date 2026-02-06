@@ -1137,6 +1137,36 @@ async function processAIResponse(
       }
     }
 
+    // CRITICAL: "Change the Dinner Meeting to the Feb.9" - AI may wrongly return Title: shopping + "Edit an item"
+    // When user names the event and lastCreatedEventCache matches, treat as event update (not item edit)
+    if (originalUserText && titleType !== 'event') {
+      const changeEventMatch = originalUserText.match(/\b(?:change|move|reschedule)\s+(?:the\s+)?(.+?)\s+to\s+(?:the\s+)?(.+)$/i);
+      if (changeEventMatch && changeEventMatch[1] && changeEventMatch[2]) {
+        const eventNamePart = changeEventMatch[1].trim().replace(/^\s*the\s+/i, '');
+        const datePart = changeEventMatch[2].trim().replace(/^\s*the\s+/i, '');
+        const looksLikeDate = (
+          /\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(datePart) ||
+          /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z.]*\s*\d{1,2}/i.test(datePart) ||
+          /(?:today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i.test(datePart)
+        );
+        if (looksLikeDate && eventNamePart) {
+          const lastCreated = lastCreatedEventCache.get(userId);
+          const titleMatch = lastCreated && (
+            lastCreated.title.toLowerCase() === eventNamePart.toLowerCase() ||
+            lastCreated.title.toLowerCase() === changeEventMatch[1].trim().toLowerCase()
+          );
+          if (lastCreated && Date.now() - lastCreated.timestamp < LAST_CREATED_EVENT_TTL && titleMatch) {
+            logger.info(
+              { userId, userText: originalUserText, eventNamePart, lastCreatedTitle: lastCreated.title, datePart },
+              'Overriding to event update: "Change the X to date" matched last-created event (AI had routed as item)'
+            );
+            titleType = 'event';
+            actionTemplate = `Update an event: ${lastCreated.title} - changes: date to ${datePart} - calendar: primary`;
+          }
+        }
+      }
+    }
+
     // CRITICAL: "Show X list" - show items in list X. Must run before AI routing.
     if (originalUserText) {
       const showListMatch = originalUserText.match(
