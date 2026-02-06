@@ -6421,9 +6421,10 @@ function parseEventTemplateToIntent(
         } else {
           // Try to extract new date/time from changes using other patterns
             // Only match explicit date patterns, not generic "on" or "for" that might match location strings
-          const dateMatch = changes.match(/date\s+to\s+(.+?)(?:\s|$)/i) 
-            || changes.match(/reschedule\s+to\s+(.+?)(?:\s+at|\s|$)/i)
-              || changes.match(/move\s+to\s+(.+?)(?:\s+at|\s|$)/i)
+          // Use (.+)$ for date-to and lookahead (?=\s+at\s|$) for reschedule/move so "5th of Feb" is captured fully
+          const dateMatch = changes.match(/date\s+to\s+(.+)$/i) 
+            || changes.match(/reschedule\s+to\s+(.+?)(?=\s+at\s|$)/i)
+              || changes.match(/move\s+to\s+(.+?)(?=\s+at\s|$)/i)
               || changes.match(/(?:on|for)\s+(today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d{2}-\d{2})(?:\s+at|\s|$)/i);
           if (dateMatch && dateMatch[1]) {
             const datePart = dateMatch[1].trim();
@@ -6944,10 +6945,12 @@ function parseRelativeDate(dateStr: string): string {
   }
   
   // Handle day names (e.g., "Friday", "Monday") - find next occurrence
+  // When daysUntil is 0 (user said today's day name), use today, not next week
   const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   const dayIndex = dayNames.findIndex(d => lower === d || lower.startsWith(d));
   if (dayIndex !== -1 && !lower.includes('next')) {
-    const daysUntil = (dayIndex - now.getDay() + 7) % 7 || 7;
+    const rawDaysUntil = (dayIndex - now.getDay() + 7) % 7;
+    const daysUntil = rawDaysUntil === 0 ? 0 : rawDaysUntil; // "Thursday" on Thursday = today, not next week
     const targetDate = new Date(now);
     targetDate.setDate(now.getDate() + daysUntil);
     const year = targetDate.getFullYear();
@@ -6968,9 +6971,9 @@ function parseRelativeDate(dateStr: string): string {
     const monthName = monthNames[i];
     const monthAb = monthAbbr[i];
     
-    // Pattern: "[day] [Month]" or "[Month] [day]"
-    const pattern1 = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${monthName}|${monthName}\\s+(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
-    const pattern2 = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${monthAb}|${monthAb}\\s+(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
+    // Pattern: "[day] [Month]" or "[Month] [day]" - support "5th of Feb" with optional "of"
+    const pattern1 = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${monthName}|${monthName}\\s+(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
+    const pattern2 = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${monthAb}|${monthAb}\\s+(\\d{1,2})(?:st|nd|rd|th)?`, 'i');
     
     const match1 = lower.match(pattern1);
     const match2 = lower.match(pattern2);
